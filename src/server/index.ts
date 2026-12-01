@@ -13,16 +13,20 @@ export type AgentOverrides = {
   actionDescriptionSuffix?: string;
   lora?: string;
   loraScale?: number;
-  /** Voice model as "provider/model", e.g. "elevenlabs/eleven_v4_turbo". Omit for Fish. Any model. */
+  /**
+   * Voice engine as "provider/model", e.g. "elevenlabs/eleven_v4_turbo". Omit for Fish. Any model.
+   * The room's `voiceId` is then one of that provider's voice ids.
+   */
   ttsModel?: string;
-  /** Voice for whichever TTS runs, in that provider's ids. Required with an ElevenLabs `ttsModel`. */
-  ttsVoiceId?: string;
 };
 
 export type AvatarConfig = {
   /** System instructions for the avatar. Max 40000 characters. */
   prompt: string;
-  /** Fish Audio voice ID. Omit to have LemonSlice pick one that fits the image. */
+  /**
+   * Voice ID: Fish Audio by default, or the provider named by `agentOverrides.ttsModel`.
+   * Omit to have LemonSlice pick a Fish voice that fits the image.
+   */
   voiceId?: string;
   /** Public image URL. */
   agentImageUrl: string;
@@ -40,7 +44,6 @@ const OVERRIDE_FIELDS = [
   ["actionDescriptionSuffix", "action_description_suffix"],
   ["lora", "lora"],
   ["ttsModel", "tts_model"],
-  ["ttsVoiceId", "tts_voice_id"],
 ] as const;
 
 function agentOverridesBody(
