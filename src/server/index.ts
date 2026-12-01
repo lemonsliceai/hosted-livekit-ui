@@ -13,6 +13,10 @@ export type AgentOverrides = {
   actionDescriptionSuffix?: string;
   lora?: string;
   loraScale?: number;
+  /** Voice model as "provider/model", e.g. "elevenlabs/eleven_v4_turbo". Omit for the default Fish voice. */
+  ttsModel?: string;
+  /** Voice for `ttsModel`, in that provider's ids. Omit for the provider's default. */
+  ttsVoiceId?: string;
 };
 
 export type AvatarConfig = {
@@ -35,6 +39,8 @@ const OVERRIDE_FIELDS = [
   ["directorPrompt", "director_prompt"],
   ["actionDescriptionSuffix", "action_description_suffix"],
   ["lora", "lora"],
+  ["ttsModel", "tts_model"],
+  ["ttsVoiceId", "tts_voice_id"],
 ] as const;
 
 function agentOverridesBody(
