@@ -13,9 +13,9 @@ export type AgentOverrides = {
   actionDescriptionSuffix?: string;
   lora?: string;
   loraScale?: number;
-  /** Voice model as "provider/model", e.g. "elevenlabs/eleven_v4_turbo". Omit for the default Fish voice. */
+  /** Voice model as "provider/model", e.g. "elevenlabs/eleven_v4_turbo". Omit for Fish. Any model. */
   ttsModel?: string;
-  /** Voice for `ttsModel`, in that provider's ids. Omit for the provider's default. */
+  /** Voice for whichever TTS runs, in that provider's ids. Required with an ElevenLabs `ttsModel`. */
   ttsVoiceId?: string;
 };
 
@@ -56,6 +56,9 @@ function agentOverridesBody(
       return { error: `agentOverrides.${field} must be at most ${MAX_OVERRIDE_LENGTH} characters` };
     }
     if (value.trim()) body[wire] = value;
+  }
+  if (typeof body.tts_model === "string" && !/^[^/\s]+\/[^/\s]+$/.test(body.tts_model)) {
+    return { error: 'agentOverrides.ttsModel must be "provider/model", e.g. "elevenlabs/eleven_v4_turbo"' };
   }
   if (overrides.loraScale != null) body.lora_scale = overrides.loraScale;
   return Object.keys(body).length > 0 ? { agent_overrides: body } : undefined;
