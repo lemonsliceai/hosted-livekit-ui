@@ -13,12 +13,20 @@ export type AgentOverrides = {
   actionDescriptionSuffix?: string;
   lora?: string;
   loraScale?: number;
+  /**
+   * Voice engine as "provider/model", e.g. "elevenlabs/eleven_v4_turbo". Omit for Fish. Any model.
+   * The room's `voiceId` is then one of that provider's voice ids.
+   */
+  ttsModel?: string;
 };
 
 export type AvatarConfig = {
   /** System instructions for the avatar. Max 40000 characters. */
   prompt: string;
-  /** Fish Audio voice ID. Omit to have LemonSlice pick one that fits the image. */
+  /**
+   * Voice ID: Fish Audio by default, or the provider named by `agentOverrides.ttsModel`.
+   * Omit to have LemonSlice pick a Fish voice that fits the image.
+   */
   voiceId?: string;
   /** Public image URL. */
   agentImageUrl: string;
@@ -35,6 +43,7 @@ const OVERRIDE_FIELDS = [
   ["directorPrompt", "director_prompt"],
   ["actionDescriptionSuffix", "action_description_suffix"],
   ["lora", "lora"],
+  ["ttsModel", "tts_model"],
 ] as const;
 
 function agentOverridesBody(
@@ -50,6 +59,9 @@ function agentOverridesBody(
       return { error: `agentOverrides.${field} must be at most ${MAX_OVERRIDE_LENGTH} characters` };
     }
     if (value.trim()) body[wire] = value;
+  }
+  if (typeof body.tts_model === "string" && !/^[^/\s]+\/[^/\s]+$/.test(body.tts_model)) {
+    return { error: 'agentOverrides.ttsModel must be "provider/model", e.g. "elevenlabs/eleven_v4_turbo"' };
   }
   if (overrides.loraScale != null) body.lora_scale = overrides.loraScale;
   return Object.keys(body).length > 0 ? { agent_overrides: body } : undefined;
