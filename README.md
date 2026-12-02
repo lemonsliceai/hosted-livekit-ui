@@ -211,10 +211,10 @@ room: async (request) => {
 | `/room` param | description |
 | --- | --- |
 | `prompt` | Prompt for the LLM to be used as the avatar's knowledge base. Max 40,000 characters. |
-| `voiceId` | Optional. Fish Audio voice ID. Leave it out to have LemonSlice pick a voice that fits the image. |
+| `voiceId` | Optional. Voice ID: Fish Audio by default, or the provider named by `agentOverrides.ttsModel`. Leave it out to have LemonSlice pick a Fish voice that fits the image. |
 | `agentImageUrl` | Public `https://` image of the avatar. |
 | `webhookUrl` | Optional. Overrides the handler's `webhookUrl` for this visitor. |
-| `agentOverrides` | Optional, Roleplay only. `actionDetectorPrompt`, `directorPrompt`, and `actionDescriptionSuffix`, each up to 40,000 characters. An empty string keeps the backend's default. |
+| `agentOverrides` | Optional. Roleplay only: `actionDetectorPrompt`, `directorPrompt`, and `actionDescriptionSuffix`, each up to 40,000 characters; an empty string keeps the backend's default. Any model: `ttsModel` ("provider/model", e.g. `elevenlabs/eleven_v4_turbo`; omit for Fish). `voiceId` is then one of that provider's voices; a voice the provider does not know fails on the first line and ends the call, the same as a wrong Fish voice. |
 
 Pass the avatar's voice to `<LemonSliceCall>` as `voiceId`, the same value as `voiceId` here.
 **Suggested** is that voice, and it is sent when the call starts. Without the prop, the call
@@ -222,7 +222,8 @@ setup asks this route for the voice with a GET (and shows no name without the `G
 room's `voiceId` or, without one, a voice LemonSlice picks to fit the avatar image (the same
 image always gets the same voice). Suggested shows the voice's name when it is a listed voice.
 If the visitor picks a voice other than **Suggested**, `createRoomHandler` uses that Fish Audio
-voice instead.
+voice instead. With `agentOverrides.ttsModel` set, the pick is ignored and the room's `voiceId` is
+always used, since the picker only lists Fish voices.
 
 ### Webhook events
 

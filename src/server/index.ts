@@ -13,12 +13,22 @@ export type AgentOverrides = {
   actionDescriptionSuffix?: string;
   lora?: string;
   loraScale?: number;
+  /**
+   * Voice engine as "provider/model", e.g. "elevenlabs/eleven_v4_turbo". Omit for Fish. Any model.
+   * The room's `voiceId` is then one of that provider's voice ids.
+   */
+  ttsModel?: string;
+  /** Agent-specific action rules, forwarded as JSON. */
+  redirects?: Record<string, unknown>[];
 };
 
 export type AvatarConfig = {
   /** System instructions for the avatar. Max 40000 characters. */
   prompt: string;
-  /** Fish Audio voice ID. Omit to have LemonSlice pick one that fits the image. */
+  /**
+   * Voice ID: Fish Audio by default, or the provider named by `agentOverrides.ttsModel`.
+   * Omit to have LemonSlice pick a Fish voice that fits the image.
+   */
   voiceId?: string;
   /** Public image URL. */
   agentImageUrl: string;
@@ -35,6 +45,7 @@ const OVERRIDE_FIELDS = [
   ["directorPrompt", "director_prompt"],
   ["actionDescriptionSuffix", "action_description_suffix"],
   ["lora", "lora"],
+  ["ttsModel", "tts_model"],
 ] as const;
 
 function agentOverridesBody(
@@ -51,7 +62,15 @@ function agentOverridesBody(
     }
     if (value.trim()) body[wire] = value;
   }
+  if (typeof body.tts_model === "string" && !/^[^/\s]+\/[^/\s]+$/.test(body.tts_model)) {
+    return { error: 'agentOverrides.ttsModel must be "provider/model", e.g. "elevenlabs/eleven_v4_turbo"' };
+  }
   if (overrides.loraScale != null) body.lora_scale = overrides.loraScale;
+  if (Array.isArray(overrides.redirects) && overrides.redirects.length > 0) {
+    const json = JSON.stringify(overrides.redirects); // LemonSlice forwards scalars only
+    if (json.length > MAX_OVERRIDE_LENGTH) return { error: `agentOverrides.redirects must be at most ${MAX_OVERRIDE_LENGTH} characters as JSON` };
+    body.redirects = json;
+  }
   return Object.keys(body).length > 0 ? { agent_overrides: body } : undefined;
 }
 
@@ -146,7 +165,9 @@ export function createRoomHandler({
       return Response.json({ voice_id: imageUrl ? await matchedVoice(apiKey, matchUrl, imageUrl) : null });
     }
 
-    const voiceId = requestedVoiceId ?? configuredVoiceId ?? undefined;
+    // With a ttsModel the room's voiceId is that provider's; the picker only offers Fish voices, so the pick is ignored.
+    const providerVoice = Boolean(config.agentOverrides?.ttsModel?.trim());
+    const voiceId = (providerVoice ? undefined : requestedVoiceId) ?? configuredVoiceId ?? undefined;
     const sessionWebhookUrl = config.webhookUrl ?? webhookUrl;
     const agentNameOverride = livekitAgentNameOverride?.trim();
     const overrides = agentOverridesBody(config.agentOverrides);
