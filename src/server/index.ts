@@ -165,7 +165,9 @@ export function createRoomHandler({
       return Response.json({ voice_id: imageUrl ? await matchedVoice(apiKey, matchUrl, imageUrl) : null });
     }
 
-    const voiceId = requestedVoiceId ?? configuredVoiceId ?? undefined;
+    // With a ttsModel the room's voiceId is that provider's; the picker only offers Fish voices, so the pick is ignored.
+    const providerVoice = Boolean(config.agentOverrides?.ttsModel?.trim());
+    const voiceId = (providerVoice ? undefined : requestedVoiceId) ?? configuredVoiceId ?? undefined;
     const sessionWebhookUrl = config.webhookUrl ?? webhookUrl;
     const agentNameOverride = livekitAgentNameOverride?.trim();
     const overrides = agentOverridesBody(config.agentOverrides);

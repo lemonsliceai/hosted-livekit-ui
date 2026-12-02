@@ -222,7 +222,8 @@ setup asks this route for the voice with a GET (and shows no name without the `G
 room's `voiceId` or, without one, a voice LemonSlice picks to fit the avatar image (the same
 image always gets the same voice). Suggested shows the voice's name when it is a listed voice.
 If the visitor picks a voice other than **Suggested**, `createRoomHandler` uses that Fish Audio
-voice instead.
+voice instead. With `agentOverrides.ttsModel` set, the pick is ignored and the room's `voiceId` is
+always used, since the picker only lists Fish voices.
 
 ### Webhook events
 
