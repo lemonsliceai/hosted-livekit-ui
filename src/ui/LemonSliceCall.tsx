@@ -16,6 +16,7 @@ import {
 import { cropForModel, cropsForModels, fetchCrops, type CropResult } from "./avatarVariant";
 import { PrepDotMatrix } from "./PrepDotMatrix";
 import { fetchSuggestedVoice } from "./voiceMatch";
+import { CallCaptureBridge, type CallCaptureOptions } from "../capture";
 
 const NARROW_BELOW = 880;
 const MIC_BLOCKED_MESSAGE = "Microphone access was blocked. Allow it for your browser, then try again.";
@@ -71,6 +72,8 @@ export type LemonSliceCallProps = {
    * Start, and only when that crop is not ready yet. Set false to skip crop prep.
    */
   avatarVariants?: boolean;
+  /** Call-quality capture. */
+  capture?: CallCaptureOptions;
   className?: string;
 };
 
@@ -86,6 +89,7 @@ export function LemonSliceCall({
   suggestions = [],
   onEnded,
   avatarVariants = true,
+  capture,
   className,
 }: LemonSliceCallProps) {
   const variantsOn = Boolean(avatarVariants && agentImageUrl);
@@ -296,6 +300,7 @@ export function LemonSliceCall({
         onError={onRoomError}
         className="flex h-full min-h-0 w-full"
       >
+        {capture && call.connection?.sessionId ? <CallCaptureBridge key={call.connection.sessionId} sessionId={call.connection.sessionId} options={capture} /> : null}
         <CallPanel
           agentImageUrl={previewImage}
           narrow={narrow}

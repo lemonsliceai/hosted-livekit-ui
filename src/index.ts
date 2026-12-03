@@ -22,3 +22,4 @@ export {
   type RoomRequest,
   type StartCallOptions,
 } from "./core";
+export * from "./capture";
