@@ -1,6 +1,5 @@
 /**
- * Captures one call as the visitor experienced it, for debugging stutters, freezes, audio jumps
- * and A/V drift
+ * Captures one call as the visitor experienced it, for debugging stutters, freezes, audio jumps and A/V drift
  */
 
 import {
