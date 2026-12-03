@@ -1,0 +1,4 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "pnpm --dir .. install --ignore-scripts && pnpm --dir .. run build && pnpm install"
+}
