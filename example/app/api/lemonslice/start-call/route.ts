@@ -1,4 +1,5 @@
 import { createRoomHandler } from "@lemonslice/hosted-call/server";
+import { withCallCaptureRegistration } from "../../../../lib/call-capture-server";
 import { AGENT_IMAGE_URL, AGENT_OVERRIDES, CHARACTER_PROMPT, VOICE_ID } from "../../../../call-config";
 
 // Demo stand-in for your backend.
@@ -20,4 +21,6 @@ const handler = createRoomHandler({
   // },
 });
 
-export { handler as GET, handler as POST };
+export const GET = handler;
+// Records the session.
+export const POST = withCallCaptureRegistration(handler);

@@ -3,9 +3,13 @@
 import { LemonSliceCall } from "@lemonslice/hosted-call";
 import { useState } from "react";
 import { AGENT_IMAGE_URL, SUGGESTIONS } from "../call-config";
+import { callCaptureOptions } from "../lib/call-capture";
+import { SessionIdBadge } from "./SessionIdBadge";
 
 export default function Home() {
   const [open, setOpen] = useState(false);
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [capture] = useState(() => callCaptureOptions(setSessionId));
 
   return (
     <main className="page">
@@ -29,6 +33,7 @@ export default function Home() {
             // edgeFade={true}
             // Pills on the video, set in call-config.ts.
             suggestions={SUGGESTIONS}
+            capture={capture}
           />
           <button type="button" className="close" onClick={() => setOpen(false)} aria-label="Close">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="20" height="20" aria-hidden>
@@ -45,6 +50,7 @@ export default function Home() {
           Video call
         </button>
       )}
+      <SessionIdBadge sessionId={sessionId} />
     </main>
   );
 }
