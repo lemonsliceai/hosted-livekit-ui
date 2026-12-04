@@ -2,6 +2,8 @@
 
 ## v0.7.0
 
+- With `agentOverrides.ttsModel` set and no room `voiceId`, the setup's Suggested voice no longer
+  names an image-matched Fish voice the call would not use.
 - `agentOverrides.ttsModel`: the voice engine as "provider/model", e.g. `elevenlabs/eleven_v4_turbo`.
   Omit for Fish. The room's `voiceId` is then one of that provider's voice ids.
 

@@ -158,15 +158,17 @@ export function createRoomHandler({
     const configuredVoiceId =
       typeof config.voiceId === "string" && config.voiceId.trim() ? config.voiceId.trim() : null;
 
+    // With a ttsModel the room's voiceId is that provider's; the picker only offers Fish voices, so the
+    // pick is ignored, and Suggested names no matched Fish voice either: the call would not use it.
+    const providerVoice = Boolean(config.agentOverrides?.ttsModel?.trim());
+
     if (request.method === "GET") {
-      if (configuredVoiceId) return Response.json({ voice_id: configuredVoiceId });
+      if (configuredVoiceId || providerVoice) return Response.json({ voice_id: configuredVoiceId });
       const imageUrl =
         httpsImageUrl(new URL(request.url).searchParams.get("image_url")) ?? httpsImageUrl(agentImageUrl);
       return Response.json({ voice_id: imageUrl ? await matchedVoice(apiKey, matchUrl, imageUrl) : null });
     }
 
-    // With a ttsModel the room's voiceId is that provider's; the picker only offers Fish voices, so the pick is ignored.
-    const providerVoice = Boolean(config.agentOverrides?.ttsModel?.trim());
     const voiceId = (providerVoice ? undefined : requestedVoiceId) ?? configuredVoiceId ?? undefined;
     const sessionWebhookUrl = config.webhookUrl ?? webhookUrl;
     const agentNameOverride = livekitAgentNameOverride?.trim();
