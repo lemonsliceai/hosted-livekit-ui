@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.7.0
 
 - `agentOverrides.ttsModel`: the voice engine as "provider/model", e.g. `elevenlabs/eleven_v4_turbo`.
   Omit for Fish. The room's `voiceId` is then one of that provider's voice ids.
