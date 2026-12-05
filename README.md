@@ -211,16 +211,19 @@ room: async (request) => {
 | `/room` param | description |
 | --- | --- |
 | `prompt` | Prompt for the LLM to be used as the avatar's knowledge base. Max 40,000 characters. |
-| `voiceId` | Optional. Fish Audio voice ID. Leave it out to have LemonSlice pick a voice that fits the image. |
+| `voiceId` | Optional. Voice ID: Fish Audio by default, or the provider named by `agentOverrides.ttsModel`. Leave it out to have LemonSlice pick a Fish voice that fits the image. |
 | `agentImageUrl` | Public `https://` image of the avatar. |
 | `webhookUrl` | Optional. Overrides the handler's `webhookUrl` for this visitor. |
-| `agentOverrides` | Optional, Roleplay only. `actionDetectorPrompt`, `directorPrompt`, and `actionDescriptionSuffix`, each up to 40,000 characters. An empty string keeps the backend's default. |
+| `agentOverrides` | Optional. Roleplay only: `actionDetectorPrompt`, `directorPrompt`, and `actionDescriptionSuffix`, each up to 40,000 characters; an empty string keeps the backend's default. Any model: `ttsModel` ("provider/model", e.g. `elevenlabs/eleven_v4_turbo`; omit for Fish). `voiceId` is then one of that provider's voices; a voice the provider does not know fails on the first line and ends the call, the same as a wrong Fish voice. |
 
-**Suggested** is the configured `voiceId`. Without one, LemonSlice picks a voice that fits the
-avatar image and keeps it, so the same image always gets the same voice. The call setup asks
-the route for that voice with a GET and, when it is a listed voice, shows its name on
-**Suggested**; without the `GET` export, Suggested shows no name. If the visitor picks a voice
-other than **Suggested**, `createRoomHandler` uses that Fish Audio voice instead.
+Pass the avatar's voice to `<LemonSliceCall>` as `voiceId`, the same value as `voiceId` here.
+**Suggested** is that voice, and it is sent when the call starts. Without the prop, the call
+setup asks this route for the voice with a GET (and shows no name without the `GET` export): the
+room's `voiceId` or, without one, a voice LemonSlice picks to fit the avatar image (the same
+image always gets the same voice). Suggested shows the voice's name when it is a listed voice.
+If the visitor picks a voice other than **Suggested**, `createRoomHandler` uses that Fish Audio
+voice instead. With `agentOverrides.ttsModel` set, the pick is ignored and the room's `voiceId` is
+always used, since the picker only lists Fish voices.
 
 ### Webhook events
 
@@ -305,9 +308,10 @@ for each row.
 />
 ```
 
-Each entry is an id (`"story"`, `"roleplay"`, `"premium"`, or `"standard"`) or `{ model, label?, description? }`.
-Keep descriptions to a few words; the menu is narrow and clips the rest. Repeats and
-unknown ids are dropped. A single entry hides the dropdown.
+Each entry is an id (`"story"`, `"roleplay"`, `"premium"`, or `"standard"`) or
+`{ model, label?, description?, transcriptOpen? }`. Keep descriptions to a few words; the
+menu is narrow and clips the rest. Repeats and unknown ids are dropped. A single entry hides
+the dropdown. `transcriptOpen` sets whether the chat starts open; on for Roleplay and Story by default.
 
 Before a call, the portrait is re-framed so it suits the video model. The crop for the
 selected model is prepared once per image through your `/api/lemonslice/avatar-variant` route
@@ -335,6 +339,7 @@ export default function Page() {
       <LemonSliceCall
         startCallUrl="/api/lemonslice/start-call"
         agentImageUrl="https://cdn.example.com/avatar.png"
+        voiceId="0984f8581bbb4e5e980a990abb865874"
       />
     </div>
   );
@@ -347,14 +352,15 @@ If the room request fails, the component shows **Try again** and calls `onEnded`
 | --- | --- |
 | `startCallUrl` | Your start-call endpoint from step 4. |
 | `agentImageUrl` | Portrait shown before the video starts, and as the glow behind the stage. Use the same URL as `agentImageUrl` on the room. |
+| `voiceId` | Optional. Fish Audio voice for **Suggested**, sent when the call starts. Use the same ID as `voiceId` on the room. |
 | `onEnded` | Optional. Called when the call ends. |
-| `models` | Optional. Video models in dropdown order, first is default. Ids or `{ model, label?, description? }`. Defaults to `["standard", "premium"]`. |
+| `models` | Optional. Video models in dropdown order, first is default. Ids or `{ model, label?, description?, transcriptOpen? }`. Defaults to `["standard", "premium"]`. |
 | `theme` | `system` (default), `light`, or `dark`. |
 | `drift` | Slow float of the portrait. Off by default. |
 | `glint` | Sparkles in front of the portrait. Off by default. |
 | `edgeFade` | Dissolves the frame into the backdrop. Off by default. |
 | `captions` | Shows what the visitor is saying on the video while the transcript is closed. On by default. |
-| `suggestions` | Optional. Roleplay and Story. Pills on the video once it is live; omit for none. A string, or `{ label, turns?, image?, prompt? }`: `turns` hides the pill after that many visitor messages (omit to keep it); `image` makes it a scene change ending on that public `https://` image, which then stays as the reference; `prompt` replaces the default scene clip prompt. A scene pill only changes the picture on Story. The pill for the current image is hidden, and all pills are disabled while an action is in flight. |
+| `suggestions` | Optional. Roleplay and Story. Pills on the video once it is live; omit for none. A string, or `{ label, chatMessage?, turns?, sticky?, image?, roleplayPrompt? }`: `chatMessage` is sent as the visitor's line in place of the label, for a longer description than fits a pill; `turns` hides the pill after that many visitor messages (omit to keep it); `sticky` keeps an action pill after a tap so it can be tapped again (by default it leaves); `image` makes it a scene change ending on that public `https://` image, which then stays as the reference; `roleplayPrompt` replaces the default scene clip prompt. A scene pill only changes the picture on Story. The pill for the current image is hidden, and all pills are disabled while an action is in flight. |
 | `avatarVariants` | Optional. Re-frames the portrait for the video model, once per image, then cached. On by default; `false` uses the image as is. |
 | `className` | Optional, for positioning. |
 

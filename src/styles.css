@@ -391,6 +391,14 @@
   white-space: nowrap;
 }
 
+/* The narrow (phone) layout: a smaller idle badge. */
+.lemonslice-call[data-narrow] .ls-idle {
+  top: 6px;
+  left: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
 .lemonslice-call .ls-preparing {
   pointer-events: none;
   position: absolute;
@@ -455,6 +463,14 @@
   line-height: 1.3;
 }
 
+.lemonslice-call .ls-preparing-copy .ls-preparing-hint {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.65);
+  animation: ls-fade-in-up 400ms ease-out;
+}
+
 .lemonslice-call .ls-calling {
   pointer-events: none;
   z-index: 3;
@@ -499,6 +515,61 @@
   opacity: 0;
 }
 
+/* Pill sizes. The narrow (phone) layout, set on the root, picks the compact set below. */
+.lemonslice-call .ls-suggestions-wrap {
+  --ls-pill-height: 44px;
+  --ls-pill-font: 15px;
+  --ls-pill-pad: 14px;
+  --ls-pill-gap: 12px;
+  --ls-pill-inset: 16px;
+  --ls-pill-thumb: 24px;
+  --ls-pill-dismiss: 28px;
+}
+
+/* The narrow (phone) layout: smaller pills and text, tighter row. */
+.lemonslice-call[data-narrow] .ls-suggestions-wrap {
+  --ls-pill-height: 30px;
+  --ls-pill-font: 12px;
+  --ls-pill-pad: 10px;
+  /* Same as the inset, so after an advance the previous pill ends right at the card edge. */
+  --ls-pill-gap: 10px;
+  --ls-pill-inset: 10px;
+  --ls-pill-thumb: 18px;
+  --ls-pill-dismiss: 22px;
+  /* A pill is at most this much of the row, so a long label wraps to two lines. */
+  --ls-pill-max: 80%;
+}
+
+/* The narrow layout: labels wrap to two lines, and the pills grow to fit. */
+.lemonslice-call[data-narrow] .ls-suggestion-item {
+  max-width: var(--ls-pill-max);
+}
+
+.lemonslice-call[data-narrow] .ls-suggestion {
+  height: auto;
+  min-height: var(--ls-pill-height);
+  max-width: 100%;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  line-height: 1.3;
+  white-space: normal;
+}
+
+.lemonslice-call[data-narrow] .ls-suggestion > span {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* Centered on pills of any height. */
+.lemonslice-call[data-narrow] .ls-suggestion-dismiss,
+.lemonslice-call[data-narrow] .ls-suggestions-next {
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+}
+
 .lemonslice-call .ls-speech {
   pointer-events: none;
   display: flex;
@@ -539,22 +610,22 @@
 
 .lemonslice-call .ls-suggestions {
   display: flex;
-  gap: 12px;
+  gap: var(--ls-pill-gap);
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  padding: 16px;
+  padding: var(--ls-pill-inset);
   pointer-events: auto;
   scrollbar-width: none;
 }
 
 .lemonslice-call .ls-suggestions-next {
   position: absolute;
-  right: 16px;
-  bottom: 16px;
+  right: calc(var(--ls-pill-inset) - 6px);
+  bottom: var(--ls-pill-inset);
   z-index: 1;
   display: flex;
-  width: 44px;
-  height: 44px;
+  width: var(--ls-pill-height);
+  height: var(--ls-pill-height);
   pointer-events: auto;
   flex-shrink: 0;
   align-items: center;
@@ -585,19 +656,19 @@
 .lemonslice-call .ls-suggestion {
   position: relative;
   display: inline-flex;
-  height: 44px;
+  height: var(--ls-pill-height);
   flex-shrink: 0;
   align-items: center;
   gap: 4px;
   border: 0;
   border-radius: 99px;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
-  padding: 0 14px;
+  padding: 0 var(--ls-pill-pad);
   background: rgba(98, 98, 98, 0.3);
   color: #ffffff;
-  font-size: 15px;
+  font-size: var(--ls-pill-font);
   font-weight: 500;
-  line-height: 22px;
+  line-height: 1.4;
   white-space: nowrap;
   text-shadow: 0 0 4px rgba(0, 0, 0, 0.1);
   user-select: none;
@@ -642,8 +713,8 @@
 
 /* A scene pill's end frame. */
 .lemonslice-call .ls-suggestion .ls-suggestion-thumb {
-  width: 24px;
-  height: 24px;
+  width: var(--ls-pill-thumb);
+  height: var(--ls-pill-thumb);
   margin-right: 4px;
   border-radius: 9999px;
   object-fit: cover;
@@ -685,29 +756,102 @@
   }
 }
 
+/* A pill and its dismiss button. */
+.lemonslice-call .ls-suggestion-item {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+/* Room for the dismiss button, which sits inside the pill's right edge. */
+.lemonslice-call .ls-suggestion-item .ls-suggestion {
+  padding-right: calc(var(--ls-pill-dismiss) + var(--ls-pill-pad));
+}
+
+.lemonslice-call .ls-suggestion-dismiss {
+  position: absolute;
+  top: calc((var(--ls-pill-height) - var(--ls-pill-dismiss)) / 2);
+  right: calc((var(--ls-pill-height) - var(--ls-pill-dismiss)) / 2);
+  display: flex;
+  width: var(--ls-pill-dismiss);
+  height: var(--ls-pill-dismiss);
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 9999px;
+  padding: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.lemonslice-call .ls-suggestion-dismiss:not(:disabled):hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+}
+
+.lemonslice-call .ls-suggestion-dismiss:focus-visible {
+  outline: 2px solid var(--ls-focus);
+  outline-offset: 0;
+}
+
+.lemonslice-call .ls-suggestion-dismiss:disabled {
+  cursor: default;
+}
+
+.lemonslice-call .ls-suggestion:disabled:not([data-sending]) + .ls-suggestion-dismiss {
+  opacity: 0.5;
+}
+
 /* A leaving pill fades near the end of its sweep, then closes up so the row slides. */
-.lemonslice-call .ls-suggestion[data-sending="leave"] {
+.lemonslice-call .ls-suggestion-item[data-leaving] {
+  overflow: hidden;
   animation: ls-leaving var(--ls-sending-ms, 2s) linear forwards;
+}
+
+/* A dismissed pill goes at once. */
+.lemonslice-call .ls-suggestion-item[data-leaving="dismiss"] {
+  animation: ls-dismissing var(--ls-dismiss-ms, 240ms) ease-out forwards;
 }
 
 @keyframes ls-leaving {
   0%,
   65% {
     opacity: 1;
-    max-width: 320px;
+    max-width: var(--ls-pill-max, 320px);
   }
   85% {
     opacity: 0;
-    max-width: 320px;
-    padding: 0 14px;
+    max-width: var(--ls-pill-max, 320px);
     margin-right: 0;
   }
   to {
     opacity: 0;
     max-width: 0;
-    padding: 0;
     margin-right: -12px;
     box-shadow: none;
+  }
+}
+
+@keyframes ls-dismissing {
+  0% {
+    opacity: 1;
+    max-width: var(--ls-pill-max, 320px);
+  }
+  40% {
+    opacity: 0;
+    max-width: var(--ls-pill-max, 320px);
+    margin-right: 0;
+  }
+  to {
+    opacity: 0;
+    max-width: 0;
+    margin-right: -12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lemonslice-call .ls-suggestion-item[data-leaving="dismiss"] {
+    animation-duration: 1ms;
   }
 }
 

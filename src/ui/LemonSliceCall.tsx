@@ -6,15 +6,16 @@ import { useLemonSliceCall } from "../core/useLemonSliceCall";
 import { CallPanel } from "./CallPanel";
 import type { Suggestion } from "./SuggestionChips";
 import { playHangupSound, useCallingRingTone } from "./callSounds";
+import { PreCallSetup } from "./PreCallSetup";
 import {
-  PreCallSetup,
   resolveVideoModels,
-  VIDEO_MODEL_IDS,
+  VIDEO_MODELS,
   type LemonSliceVideoModel,
   type LemonSliceVideoModelInput,
-} from "./PreCallSetup";
+} from "./videoModels";
 import { cropForModel, cropsForModels, fetchCrops, type CropResult } from "./avatarVariant";
 import { PrepDotMatrix } from "./PrepDotMatrix";
+import { PreparingNotice } from "./PreparingNotice";
 import { fetchSuggestedVoice } from "./voiceMatch";
 import { CallCaptureBridge, type CallCaptureOptions } from "../capture";
 
@@ -40,10 +41,13 @@ export type LemonSliceCallProps = {
   startCallUrl: string;
   /** Portrait shown before the avatar video arrives, and as the glow behind the stage. */
   agentImageUrl?: string;
+  /** Fish Audio voice for Suggested. Sent with the call, so it overrides the room's `voiceId`. */
+  voiceId?: string;
   /**
    * Video models offered, in dropdown order. The first is selected by default.
-   * Each entry is an id (`"standard"`, `"premium"`) or an object with that id plus
-   * an optional `label` and `description`. Defaults to standard then premium.
+   * Each entry is an id (`"standard"`, `"premium"`, `"roleplay"`, `"story"`) or an object
+   * with that id plus an optional `label`, `description`, and `transcriptOpen`.
+   * Defaults to standard then premium.
    * One entry hides the dropdown.
    */
   models?: readonly LemonSliceVideoModelInput[];
@@ -59,8 +63,10 @@ export type LemonSliceCallProps = {
   captions?: boolean;
   /**
    * Pills on the video once it is live. Roleplay and Story; omit for none. A string, or
-   * `{ label, turns?, image?, prompt? }`: `turns` hides the pill after that many visitor
-   * messages (omit to keep it), `image` makes it a scene change that ends on that image.
+   * `{ label, chatMessage?, turns?, sticky?, image?, roleplayPrompt? }`: `chatMessage` is sent
+   * in place of the label, `turns` hides the pill after that many visitor messages (omit to
+   * keep it), `sticky` keeps an action pill after a tap, `image` makes it a scene change that
+   * ends on that image. A scene pill only changes the picture on Story.
    */
   suggestions?: readonly Suggestion[];
   /** Called whenever the call ends */
@@ -80,6 +86,7 @@ export type LemonSliceCallProps = {
 export function LemonSliceCall({
   startCallUrl,
   agentImageUrl,
+  voiceId,
   models,
   theme = "system",
   drift = false,
@@ -97,19 +104,17 @@ export function LemonSliceCall({
   const rootRef = useRef<HTMLDivElement>(null);
   const onEndedRef = useRef(onEnded);
   const [narrow, setNarrow] = useState(false);
-  const [transcriptOpen, setTranscriptOpen] = useState(false);
+  const [transcriptOpen, setTranscriptOpen] = useState(true);
   const [started, setStarted] = useState(false);
   const [startRequested, setStartRequested] = useState(false);
-  const [voiceId, setVoiceId] = useState("");
+  const [pickedVoiceId, setPickedVoiceId] = useState("");
   const [prepareAttempt, setPrepareAttempt] = useState(0);
   const [prepareError, setPrepareError] = useState<string | null>(null);
   const modelOptions = resolveVideoModels(models);
   const [pickedModel, setVideoModel] = useState<LemonSliceVideoModel | null>(null);
   // A pick that is no longer offered falls back to the first row.
-  const videoModel =
-    pickedModel && modelOptions.some((option) => option.value === pickedModel)
-      ? pickedModel
-      : modelOptions[0].value;
+  const modelOption = modelOptions.find((option) => option.value === pickedModel) ?? modelOptions[0];
+  const videoModel = modelOption.value;
 
   const modelIds = modelOptions.map((option) => option.value);
   const crop = cropForModel(videoModel);
@@ -185,11 +190,13 @@ export function LemonSliceCall({
   const voiceKey = `${agentImageUrl ?? ""}|${variantsOn}|${startCallUrl}`;
   const [voice, setVoice] = useState<{ key: string; id: string | null }>();
   const serverVoice = voice?.key === voiceKey ? voice.id : undefined;
+  const fixedVoice = voiceId?.trim() || undefined;
+  const suggestedVoice = fixedVoice ?? serverVoice;
   const firstCrop = preparedImage ?? (crops ? Object.values(crops)[0] : undefined);
   const voiceImage = variantsOn ? (firstCrop ?? (prepareError ? agentImageUrl : undefined)) : agentImageUrl;
   const canAskVoice = !variantsOn || Boolean(voiceImage);
   useEffect(() => {
-    if (!canAskVoice) return;
+    if (fixedVoice || !canAskVoice) return;
     let cancelled = false;
     fetchSuggestedVoice(startCallUrl, voiceImage)
       .catch(() => null)
@@ -199,7 +206,7 @@ export function LemonSliceCall({
     return () => {
       cancelled = true;
     };
-  }, [voiceKey, voiceImage, canAskVoice]);
+  }, [voiceKey, voiceImage, canAskVoice, fixedVoice]);
 
   useEffect(() => {
     if (call.status !== "ended" && call.status !== "error") {
@@ -226,7 +233,6 @@ export function LemonSliceCall({
   useCallingRingTone(calling);
 
   const end = () => {
-    setTranscriptOpen(false);
     setStarted(false);
     setStartRequested(false);
     call.end();
@@ -249,16 +255,17 @@ export function LemonSliceCall({
   // Hold the original photo until the lookup answers, so a cached crop never swaps in after it.
   const imagePending = variantsOn && crops === undefined;
   const previewImage = preparedImage ?? (imagePending ? undefined : agentImageUrl);
-  const voicePending = voiceId === "" && serverVoice === undefined;
+  const voicePending = pickedVoiceId === "" && suggestedVoice === undefined;
   const cropReady = !variantsOn || Boolean(preparedImage);
   const preparing = startRequested && ((!cropReady && !prepareError) || (voicePending && !(variantsOn && prepareError)));
+  const sentVoiceId = pickedVoiceId || fixedVoice;
   const beginCall = (imageUrl: string | undefined) => {
     setStartRequested(false);
     setStarted(true);
-    setTranscriptOpen(false);
+    setTranscriptOpen(modelOption.transcriptOpen);
     call.start({
-      ...(voiceId ? { voiceId } : {}),
-      model: VIDEO_MODEL_IDS[videoModel],
+      ...(sentVoiceId ? { voiceId: sentVoiceId } : {}),
+      model: VIDEO_MODELS[videoModel].id,
       ...(imageUrl ? { agentImageUrl: imageUrl } : {}),
     });
   };
@@ -286,6 +293,7 @@ export function LemonSliceCall({
     <div
       ref={rootRef}
       data-theme={theme === "system" ? undefined : theme}
+      data-narrow={narrow ? "" : undefined}
       className={["lemonslice-call", className ?? ""].filter(Boolean).join(" ")}
     >
       <LiveKitRoom
@@ -313,9 +321,7 @@ export function LemonSliceCall({
           edgeFade={edgeFade}
           captions={captions}
           sessionId={call.connection?.sessionId ?? null}
-          suggestions={
-            (videoModel === "roleplay" || videoModel === "story") && Array.isArray(suggestions) ? suggestions : []
-          }
+          suggestions={VIDEO_MODELS[videoModel].suggestions && Array.isArray(suggestions) ? suggestions : []}
           portraitImage={agentImageUrl}
           preCall={
             call.connection
@@ -329,10 +335,7 @@ export function LemonSliceCall({
                         {previewImage ? <img src={previewImage} alt="" className="ls-preparing-photo" /> : null}
                         <div className="ls-preparing-veil" aria-hidden />
                         <PrepDotMatrix />
-                        <div className="ls-preparing-copy">
-                          <p className="ls-preparing-title">Preparing the avatar</p>
-                          <p>Just a moment– we're setting up the avatar for your call.</p>
-                        </div>
+                        <PreparingNotice />
                       </div>
                     ) : startRequested && prepareError ? (
                       <button type="button" className="ls-precall-start" onClick={() => setPrepareAttempt((attempt) => attempt + 1)}>
@@ -342,13 +345,13 @@ export function LemonSliceCall({
                   ) : null,
                   toolbar: configuring && !preparing ? (
                     <PreCallSetup
-                      voiceId={voiceId}
-                      suggestedVoiceId={serverVoice ?? undefined}
+                      voiceId={pickedVoiceId}
+                      suggestedVoiceId={suggestedVoice ?? undefined}
                       model={videoModel}
                       modelOptions={modelOptions}
                       errorMessage={(startRequested ? prepareError : null) ?? call.errorMessage}
                       warningMessage={faceDetected === false ? NO_FACE_MESSAGE : null}
-                      onVoiceChange={setVoiceId}
+                      onVoiceChange={setPickedVoiceId}
                       onModelChange={setVideoModel}
                       onStart={start}
                     />

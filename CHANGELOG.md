@@ -1,5 +1,29 @@
 # Changelog
 
+## v0.7.0
+
+- With `agentOverrides.ttsModel` set and no room `voiceId`, the setup's Suggested voice no longer
+  names an image-matched Fish voice the call would not use.
+- `agentOverrides.ttsModel`: the voice engine as "provider/model", e.g. `elevenlabs/eleven_v4_turbo`.
+  Omit for Fish. The room's `voiceId` is then one of that provider's voice ids.
+
+## v0.6.0
+
+- Pills have an X that hides the pill for the rest of the call.
+- A pill takes `sticky`: an action pill stays after a tap so it can be tapped again. Off by
+  default.
+
+## v0.5.0
+
+- `voiceId` on `<LemonSliceCall>` sets the **Suggested** voice. It is shown without asking the
+  start-call route and sent when the call starts, so it overrides the room's `voiceId`.
+- The chat panel starts open on Roleplay and closed on FaceTime and FaceTime Lite. Set
+  `transcriptOpen` on a `models` entry to change it.
+- A pill takes `chatMessage`: sent as the visitor's line in place of the label, and shown in
+  the transcript. Use it for a longer description than fits on the pill.
+- A scene pill's `prompt` is renamed `roleplayPrompt`. `prompt` still works but is deprecated;
+  `roleplayPrompt` wins when both are set.
+
 ## v0.4.0
 
 - `voiceId` on the room is optional. Leave it out to have LemonSlice pick a voice that fits the

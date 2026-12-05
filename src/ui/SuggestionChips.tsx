@@ -6,22 +6,29 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 export type Suggestion = string | SuggestionPill;
 
 export type SuggestionPill = {
-  /** Shown on the pill and sent as the visitor's line. */
+  /** Shown on the pill. Sent as the visitor's line unless `chatMessage` is set. */
   label: string;
+  /** Sent as the visitor's line in place of the label; the transcript shows it. For a longer description than fits a pill. */
+  chatMessage?: string;
   /** Hide after this many visitor messages (spoken, typed, or a tapped pill). Omit to keep it for the call. */
   turns?: number;
+  /** Keep an action pill after a tap so it can be tapped again. Off by default. Scene pills always stay. */
+  sticky?: boolean;
   /** Scene change: the clip ends on this public https image, which then stays as the reference. */
   image?: string;
   /** Scene pills only. Replaces the default scene clip prompt; the agent appends its scene rules. */
+  roleplayPrompt?: string;
+  /** @deprecated Use `roleplayPrompt`. Ignored when both are set. */
   prompt?: string;
 };
 
 /** The sending sweep on a tapped pill; the action pill is removed when it ends. */
 const BUSY_MS = 2000;
+/** How long a dismissed pill takes to close up. */
+const DISMISS_MS = 240;
 
-/** The right-edge dissolve, in px from the edge. Masked per pill: a mask on the row would kill the blur. */
-const FADE_START = 96;
-const FADE_END = 64;
+/** How long the right-edge dissolve is, in px. Masked per pill: a mask on the row would kill the blur. */
+const FADE_LENGTH = 24;
 
 export function toPill(item: Suggestion): SuggestionPill {
   return typeof item === "string" ? { label: item } : item;
@@ -42,6 +49,7 @@ export function SuggestionChips({
 }) {
   const [busy, setBusy] = useState<{ id: string; leaves: boolean } | null>(null);
   const [used, setUsed] = useState<readonly string[]>([]);
+  const [dismissing, setDismissing] = useState<readonly string[]>([]);
   const scroller = useRef<HTMLDivElement>(null);
   const [canAdvance, setCanAdvance] = useState(false);
 
@@ -55,7 +63,16 @@ export function SuggestionChips({
     return () => clearTimeout(timer);
   }, [busy]);
 
-  // Used action pills are gone for the call. Scene pills stay; the current image's pill is hidden upstream.
+  useEffect(() => {
+    if (dismissing.length === 0) return;
+    const timer = setTimeout(() => {
+      setUsed((current) => [...current, ...dismissing]);
+      setDismissing([]);
+    }, DISMISS_MS);
+    return () => clearTimeout(timer);
+  }, [dismissing]);
+
+  // Tapped action pills leave unless sticky; dismissed pills leave. Scene pills stay; the current image's pill is hidden upstream.
   const shown = pills.filter((pill) => !used.includes(pillId(pill)));
   const layoutKey = shown.map(pillId).join("\n");
 
@@ -80,7 +97,10 @@ export function SuggestionChips({
   if (shown.length === 0) return null;
 
   return (
-    <div className="ls-suggestions-wrap" style={{ "--ls-sending-ms": `${BUSY_MS}ms` } as CSSProperties}>
+    <div
+      className="ls-suggestions-wrap"
+      style={{ "--ls-sending-ms": `${BUSY_MS}ms`, "--ls-dismiss-ms": `${DISMISS_MS}ms` } as CSSProperties}
+    >
       <div
         ref={scroller}
         className="ls-suggestions"
@@ -94,21 +114,37 @@ export function SuggestionChips({
         {shown.map((pill) => {
           const id = pillId(pill);
           const isBusy = busy?.id === id;
+          const isDismissing = dismissing.includes(id);
+          const sending = isBusy ? (busy.leaves ? "leave" : "stay") : undefined;
           return (
-            <button
+            <span
               key={id}
-              type="button"
-              className="ls-suggestion"
-              data-sending={isBusy ? (busy.leaves ? "leave" : "stay") : undefined}
-              disabled={disabled || busy != null}
-              onClick={() => {
-                setBusy({ id, leaves: !pill.image });
-                onSelect(pill);
-              }}
+              className="ls-suggestion-item"
+              data-leaving={isDismissing ? "dismiss" : sending === "leave" ? "send" : undefined}
             >
-              {pill.image && <img className="ls-suggestion-thumb" src={pill.image} alt="" width={24} height={24} />}
-              <span>{pill.label}</span>
-            </button>
+              <button
+                type="button"
+                className="ls-suggestion"
+                data-sending={sending}
+                disabled={disabled || busy != null || isDismissing}
+                onClick={() => {
+                  setBusy({ id, leaves: !pill.image && !pill.sticky });
+                  onSelect(pill);
+                }}
+              >
+                {pill.image && <img className="ls-suggestion-thumb" src={pill.image} alt="" width={24} height={24} />}
+                <span>{pill.label}</span>
+              </button>
+              <button
+                type="button"
+                className="ls-suggestion-dismiss"
+                aria-label={`Dismiss ${pill.label}`}
+                disabled={disabled || busy != null || isDismissing}
+                onClick={() => setDismissing((current) => [...current, id])}
+              >
+                <CloseIcon />
+              </button>
+            </span>
           );
         })}
       </div>
@@ -130,7 +166,7 @@ export function SuggestionChips({
 function advanceSuggestions(row: HTMLDivElement | null) {
   if (!row) return;
   const rowBox = row.getBoundingClientRect();
-  const limit = rowBox.right - FADE_START;
+  const limit = rowBox.right - fadeBand(row).clearAt;
   // Skip a pill that already starts at the left, even if it runs into the fade.
   const next = [...row.querySelectorAll<HTMLElement>(".ls-suggestion")].find((pill) => {
     const box = pill.getBoundingClientRect();
@@ -141,16 +177,32 @@ function advanceSuggestions(row: HTMLDivElement | null) {
     row.scrollTo({ left: row.scrollWidth, behavior });
     return;
   }
-  const delta = next.getBoundingClientRect().left - rowBox.left - 16;
+  // Land the pill at the row's own padding, so the previous pill is nearly or fully off the edge.
+  const inset = parseFloat(getComputedStyle(row).paddingLeft) || 0;
+  const delta = next.getBoundingClientRect().left - rowBox.left - inset;
   row.scrollTo({ left: row.scrollLeft + delta, behavior });
+}
+
+/**
+ * Where the dissolve runs, in px from the row's right edge: fully visible at `clearAt`, gone at
+ * `goneAt`. Sized to the "more" button (a pill-height circle, sitting just inside the row inset),
+ * so the smaller pills of the narrow layout free up more of the row.
+ */
+function fadeBand(row: HTMLElement) {
+  const style = getComputedStyle(row);
+  const inset = parseFloat(style.paddingRight) || 16;
+  const button = parseFloat(style.getPropertyValue("--ls-pill-height")) || 44;
+  const goneAt = inset + button;
+  return { goneAt, clearAt: goneAt + FADE_LENGTH };
 }
 
 /** Dissolve only the pill crossing the right edge. The mask stays on that pill, not the row. */
 function fadeEdge(row: HTMLElement, overflow: boolean) {
   const rowBox = row.getBoundingClientRect();
-  const clearAt = rowBox.right - FADE_START;
-  const goneAt = rowBox.right - FADE_END;
-  for (const pill of row.querySelectorAll<HTMLElement>(".ls-suggestion")) {
+  const band = fadeBand(row);
+  const clearAt = rowBox.right - band.clearAt;
+  const goneAt = rowBox.right - band.goneAt;
+  for (const pill of row.querySelectorAll<HTMLElement>(".ls-suggestion, .ls-suggestion-dismiss")) {
     if (!overflow) {
       setFade(pill, "");
       continue;
@@ -171,6 +223,14 @@ function setFade(pill: HTMLElement, mask: string) {
   pill.dataset.fade = mask;
   pill.style.maskImage = mask;
   pill.style.setProperty("-webkit-mask-image", mask);
+}
+
+function CloseIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
+      <path stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" d="M3.5 3.5l7 7m0-7l-7 7" />
+    </svg>
+  );
 }
 
 function ChevronRight() {
