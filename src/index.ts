@@ -12,6 +12,7 @@ export {
   type LemonSliceVideoModelInput,
   type LemonSliceVideoModelOption,
 } from "./ui/videoModels";
+export { type LemonSliceVoiceModel } from "./ui/voiceModels";
 export {
   createRoom,
   useLemonSliceCall,

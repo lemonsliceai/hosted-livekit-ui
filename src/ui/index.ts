@@ -8,3 +8,4 @@ export {
   type LemonSliceVideoModelInput,
   type LemonSliceVideoModelOption,
 } from "./videoModels";
+export { type LemonSliceVoiceModel } from "./voiceModels";

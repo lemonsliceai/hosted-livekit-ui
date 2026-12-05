@@ -18,7 +18,12 @@ export default function Home() {
             // "premium" and "standard"; the ui displays them as FaceTime and
             // FaceTime Lite.  Roleplay has to be listed here to be shown as an option.
             // For a subtitle, use { model: "roleplay", description: "..." } instead.
-            models={["roleplay", "premium", "standard"]}
+            // One model, so no dropdown; the avatar model itself comes from AGENT_OVERRIDES (cartoon).
+            models={[{ model: "standard", label: "Cartoon" }]}
+            // The image is already a prepared avatar variant.
+            avatarVariants={false}
+            // Speech model dropdown; the first is selected by default.
+            voiceModels={["elevenlabs/eleven_v4_turbo", "fishaudio/drama-3", "fishaudio/live-3", "fishaudio/s2.1-pro"]}
             theme="dark"
             // UI effects.
             // drift: subtle movement of the video frame.

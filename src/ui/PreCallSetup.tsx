@@ -3,6 +3,12 @@ import { Select, type SelectOption } from "./Select";
 import { VOICE_PREVIEWS } from "./sounds/voices";
 import { useVoicePreview } from "./useVoicePreview";
 import { type LemonSliceVideoModel } from "./videoModels";
+import {
+  ELEVENLABS_PREVIEWS,
+  ELEVENLABS_VOICES,
+  usesElevenLabsVoices,
+  type LemonSliceVoiceModel,
+} from "./voiceModels";
 
 const VOICES: SelectOption<string>[] = [
   { value: "", label: "Suggested", description: "Recommended voice" },
@@ -52,6 +58,9 @@ export function PreCallSetup({
   warningMessage = null,
   onVoiceChange,
   onModelChange,
+  voiceModel = null,
+  voiceModelOptions = [],
+  onVoiceModelChange,
 }: {
   voiceId: string;
   /** Fish Audio voice the server uses when the visitor leaves Suggested selected. */
@@ -64,9 +73,16 @@ export function PreCallSetup({
   warningMessage?: string | null;
   onVoiceChange: (voiceId: string) => void;
   onModelChange: (model: LemonSliceVideoModel) => void;
+  /** Speech model. The dropdown shows when there is more than one option. */
+  voiceModel?: LemonSliceVoiceModel | null;
+  voiceModelOptions?: SelectOption<LemonSliceVoiceModel>[];
+  onVoiceModelChange?: (model: LemonSliceVoiceModel) => void;
 }) {
   const preview = useVoicePreview();
-  const options = voiceOptions(suggestedVoiceId);
+  const eleven = usesElevenLabsVoices(voiceModel);
+  const options = eleven ? ELEVENLABS_VOICES : voiceOptions(suggestedVoiceId);
+  const previews = eleven ? ELEVENLABS_PREVIEWS : VOICE_PREVIEWS;
+  const showVoiceModels = voiceModelOptions.length > 1 && voiceModel != null && onVoiceModelChange;
   const showModels = modelOptions.length > 1;
   const suggestedPreviewId = suggestedVoiceId && VOICES.some((voice) => voice.value === suggestedVoiceId)
     ? suggestedVoiceId
@@ -74,6 +90,11 @@ export function PreCallSetup({
 
   return (
     <div className="flex w-full flex-col gap-3">
+      {showVoiceModels && (
+        <div className="flex w-full gap-3">
+          <Select label="Voice model" value={voiceModel} options={voiceModelOptions} onChange={onVoiceModelChange} />
+        </div>
+      )}
       <div className="flex w-full gap-3">
         <Select
           label="Voice"
@@ -83,7 +104,7 @@ export function PreCallSetup({
           filtersLabel="Gender"
           renderOptionAction={(option) => {
             const previewId = option.value || suggestedPreviewId || "";
-            const src = VOICE_PREVIEWS[previewId];
+            const src = previews[previewId];
             if (!src) return <span className="ls-voice-preview-spacer" aria-hidden />;
             const playing = preview.playingId === previewId;
             return (

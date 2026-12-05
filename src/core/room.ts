@@ -18,6 +18,8 @@ export type StartCallOptions = {
   model?: "cwm-1-lite" | "cwm-1" | "roleplay";
   /** Edited image to use instead of the server's configured image. */
   agentImageUrl?: string;
+  /** Speech model, sent as `tts_model`. */
+  ttsModel?: string;
 };
 
 export type RoomRequest = {
@@ -30,7 +32,7 @@ export type RoomRequest = {
  * DB queries, and sending the LemonSlice request.
  */
 export async function createRoom(
-  { startCallUrl, voiceId, model, agentImageUrl }: RoomRequest & StartCallOptions,
+  { startCallUrl, voiceId, model, agentImageUrl, ttsModel }: RoomRequest & StartCallOptions,
   signal?: AbortSignal,
 ): Promise<RoomConnection> {
   const response = await fetch(startCallUrl, {
@@ -41,6 +43,7 @@ export async function createRoom(
       ...(voiceId ? { voice_id: voiceId } : {}),
       ...(model ? { model } : {}),
       ...(agentImageUrl ? { agent_image_url: agentImageUrl } : {}),
+      ...(ttsModel ? { tts_model: ttsModel } : {}),
     }),
     signal,
   });

@@ -13,6 +13,10 @@ export type AgentOverrides = {
   actionDescriptionSuffix?: string;
   lora?: string;
   loraScale?: number;
+  /** Speech model, e.g. `fishaudio/drama-3`. The visitor's pick (`tts_model` in the request) wins. */
+  ttsModel?: string;
+  /** LemonSlice avatar model for every call, e.g. `cartoon`; replaces the visitor's video model. */
+  avatarModel?: string;
 };
 
 export type AvatarConfig = {
@@ -35,6 +39,8 @@ const OVERRIDE_FIELDS = [
   ["directorPrompt", "director_prompt"],
   ["actionDescriptionSuffix", "action_description_suffix"],
   ["lora", "lora"],
+  ["ttsModel", "tts_model"],
+  ["avatarModel", "avatar_model"],
 ] as const;
 
 function agentOverridesBody(
@@ -115,6 +121,7 @@ export function createRoomHandler({
       voice_id?: unknown;
       model?: unknown;
       agent_image_url?: unknown;
+      tts_model?: unknown;
     };
     const supportsVp9 = browser?.supports_vp9 === true;
     const requestedVoiceId =
@@ -124,6 +131,10 @@ export function createRoomHandler({
     const requestedModel =
       typeof browser?.model === "string" && browser.model.trim() ? browser.model.trim() : null;
     const requestedImageUrl = httpsImageUrl(browser?.agent_image_url);
+    const requestedTtsModel =
+      typeof browser?.tts_model === "string" && /^[a-z0-9._-]+\/[a-z0-9._-]+$/i.test(browser.tts_model)
+        ? browser.tts_model
+        : null;
 
     if (authorize) {
       const rejection = await authorize(request);
@@ -149,7 +160,9 @@ export function createRoomHandler({
     const voiceId = requestedVoiceId ?? configuredVoiceId ?? undefined;
     const sessionWebhookUrl = config.webhookUrl ?? webhookUrl;
     const agentNameOverride = livekitAgentNameOverride?.trim();
-    const overrides = agentOverridesBody(config.agentOverrides);
+    const overrides = agentOverridesBody(
+      requestedTtsModel ? { ...config.agentOverrides, ttsModel: requestedTtsModel } : config.agentOverrides,
+    );
     if (overrides && "error" in overrides) {
       return Response.json({ error: overrides.error }, { status: 400 });
     }

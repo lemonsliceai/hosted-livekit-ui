@@ -4,7 +4,7 @@ import type { AgentOverrides } from "@lemonslice/hosted-call/server";
 
 // Public PNG/JPG of the character, used as the reference image for the video.
 export const AGENT_IMAGE_URL =
-  "https://6ammc3n5zzf5ljnz.public.blob.vercel-storage.com/inf2-image-uploads/image-GWtrBABzAKQUQW1END8bNe8ohJwkvQ.png";
+  "https://6ammc3n5zzf5ljnz.public.blob.vercel-storage.com/inf2-image-uploads/avatar-variant-DePAH3MwTMj1K6nLRp5vH5MmYSUU5i.jpg";
 
 
 // Fish Audio voice id.
@@ -24,6 +24,8 @@ export const CHARACTER_PROMPT =
 // See call-config-examples.ts for examples.
 // Each is capped at 40,000 characters.
 export const AGENT_OVERRIDES: AgentOverrides = {
+  // LemonSlice avatar model for every call. The illustrated character uses the cartoon model.
+  avatarModel: "cartoon",
   // Used to detect if a user is requesting an action. Yes/no question scored against each
   // user line.
   actionDetectorPrompt: "",
