@@ -23,7 +23,7 @@ export default function Home() {
             // The image is already a prepared avatar variant.
             avatarVariants={false}
             // Speech model dropdown; the first is selected by default.
-            voiceModels={["elevenlabs/eleven_v4_turbo", "fishaudio/drama-3", "fishaudio/live-3", "fishaudio/s2.1-pro"]}
+            voiceModels={["fishaudio/drama-3", "fishaudio/live-3", "fishaudio/s2.1-pro"]}
             theme="dark"
             // UI effects.
             // drift: subtle movement of the video frame.
