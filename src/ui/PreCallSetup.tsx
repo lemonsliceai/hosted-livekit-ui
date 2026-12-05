@@ -3,12 +3,7 @@ import { Select, type SelectOption } from "./Select";
 import { VOICE_PREVIEWS } from "./sounds/voices";
 import { useVoicePreview } from "./useVoicePreview";
 import { type LemonSliceVideoModel } from "./videoModels";
-import {
-  ELEVENLABS_PREVIEWS,
-  ELEVENLABS_VOICES,
-  usesElevenLabsVoices,
-  type LemonSliceVoiceModel,
-} from "./voiceModels";
+import { modelVoices, type LemonSliceVoiceModel } from "./voiceModels";
 
 const VOICES: SelectOption<string>[] = [
   { value: "", label: "Suggested", description: "Recommended voice" },
@@ -79,9 +74,9 @@ export function PreCallSetup({
   onVoiceModelChange?: (model: LemonSliceVoiceModel) => void;
 }) {
   const preview = useVoicePreview();
-  const eleven = usesElevenLabsVoices(voiceModel);
-  const options = eleven ? ELEVENLABS_VOICES : voiceOptions(suggestedVoiceId);
-  const previews = eleven ? ELEVENLABS_PREVIEWS : VOICE_PREVIEWS;
+  const ownVoices = modelVoices(voiceModel);
+  const options = ownVoices?.voices ?? voiceOptions(suggestedVoiceId);
+  const previews = ownVoices?.previews ?? VOICE_PREVIEWS;
   const showVoiceModels = voiceModelOptions.length > 1 && voiceModel != null && onVoiceModelChange;
   const showModels = modelOptions.length > 1;
   const suggestedPreviewId = suggestedVoiceId && VOICES.some((voice) => voice.value === suggestedVoiceId)

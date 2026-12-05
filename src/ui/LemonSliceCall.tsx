@@ -19,12 +19,7 @@ import { cropForModel, cropsForModels, fetchCrops, type CropResult } from "./ava
 import { PrepDotMatrix } from "./PrepDotMatrix";
 import { PreparingNotice } from "./PreparingNotice";
 import { fetchSuggestedVoice } from "./voiceMatch";
-import {
-  ELEVENLABS_VOICES,
-  resolveVoiceModels,
-  usesElevenLabsVoices,
-  type LemonSliceVoiceModel,
-} from "./voiceModels";
+import { modelVoices, resolveVoiceModels, type LemonSliceVoiceModel } from "./voiceModels";
 
 const NARROW_BELOW = 880;
 const MIC_BLOCKED_MESSAGE = "Microphone access was blocked. Allow it for your browser, then try again.";
@@ -86,7 +81,7 @@ export type LemonSliceCallProps = {
   avatarVariants?: boolean;
   /**
    * Speech models offered in a "Voice model" dropdown, first selected by default. Sent as
-   * `tts_model`. ElevenLabs models list ElevenLabs voices. Omit to hide the dropdown.
+   * `tts_model`. ElevenLabs and Fish Live 3 list their own voices. Omit to hide the dropdown.
    */
   voiceModels?: readonly LemonSliceVoiceModel[];
   className?: string;
@@ -112,8 +107,12 @@ export function LemonSliceCall({
   const [pickedVoiceModel, setVoiceModel] = useState<LemonSliceVoiceModel | null>(null);
   const voiceModel =
     voiceModelOptions.find((option) => option.value === pickedVoiceModel)?.value ?? voiceModelOptions[0]?.value ?? null;
-  const elevenVoices = usesElevenLabsVoices(voiceModel);
-  const [elevenVoiceId, setElevenVoiceId] = useState(ELEVENLABS_VOICES[0].value);
+  const ownVoices = modelVoices(voiceModel);
+  const [ownVoiceIds, setOwnVoiceIds] = useState<Record<string, string>>({});
+  const ownVoiceId = ownVoices && voiceModel ? (ownVoiceIds[voiceModel] ?? ownVoices.voices[0].value) : null;
+  const setOwnVoiceId = (id: string) => {
+    if (voiceModel) setOwnVoiceIds((ids) => ({ ...ids, [voiceModel]: id }));
+  };
   const variantsOn = Boolean(avatarVariants && agentImageUrl);
   const call = useLemonSliceCall({ startCallUrl });
   const rootRef = useRef<HTMLDivElement>(null);
@@ -270,11 +269,11 @@ export function LemonSliceCall({
   // Hold the original photo until the lookup answers, so a cached crop never swaps in after it.
   const imagePending = variantsOn && crops === undefined;
   const previewImage = preparedImage ?? (imagePending ? undefined : agentImageUrl);
-  const voicePending = !elevenVoices && pickedVoiceId === "" && suggestedVoice === undefined;
+  const voicePending = !ownVoiceId && pickedVoiceId === "" && suggestedVoice === undefined;
   const cropReady = !variantsOn || Boolean(preparedImage);
   const preparing = startRequested && ((!cropReady && !prepareError) || (voicePending && !(variantsOn && prepareError)));
   const composer = <Composer disabled className={narrow ? "flex-1" : "w-full"} onSend={() => {}} />;
-  const sentVoiceId = elevenVoices ? elevenVoiceId : pickedVoiceId || fixedVoice;
+  const sentVoiceId = ownVoiceId ?? (pickedVoiceId || fixedVoice);
   const beginCall = (imageUrl: string | undefined) => {
     setStartRequested(false);
     setStarted(true);
@@ -363,13 +362,13 @@ export function LemonSliceCall({
                   ) : null,
                   toolbar: configuring ? (
                     <PreCallSetup
-                      voiceId={elevenVoices ? elevenVoiceId : pickedVoiceId}
+                      voiceId={ownVoiceId ?? pickedVoiceId}
                       suggestedVoiceId={suggestedVoice ?? undefined}
                       model={videoModel}
                       modelOptions={modelOptions}
                       errorMessage={(startRequested ? prepareError : null) ?? call.errorMessage}
                       warningMessage={faceDetected === false ? NO_FACE_MESSAGE : null}
-                      onVoiceChange={elevenVoices ? setElevenVoiceId : setPickedVoiceId}
+                      onVoiceChange={ownVoiceId ? setOwnVoiceId : setPickedVoiceId}
                       onModelChange={setVideoModel}
                       voiceModel={voiceModel}
                       voiceModelOptions={voiceModelOptions}

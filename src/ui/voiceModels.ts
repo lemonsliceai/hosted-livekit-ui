@@ -24,8 +24,23 @@ export function resolveVoiceModels(models: readonly LemonSliceVoiceModel[] | und
   return rows;
 }
 
-export const usesElevenLabsVoices = (model: LemonSliceVoiceModel | null | undefined) =>
-  Boolean(model?.startsWith("elevenlabs/"));
+/** Models with their own voice list instead of the Fish voices. */
+export function modelVoices(model: LemonSliceVoiceModel | null | undefined) {
+  if (model?.startsWith("elevenlabs/")) return { voices: ELEVENLABS_VOICES, previews: ELEVENLABS_PREVIEWS };
+  if (model === "fishaudio/live-3") return { voices: LIVE3_VOICES, previews: {} as Record<string, string> };
+  return null;
+}
+
+export const LIVE3_VOICES: SelectOption<string>[] = [
+  { value: "1c8ce946e6c847e6a3b32a88cce2a1e4", label: "Clara", description: "Female", group: "female" },
+  { value: "ea43bb2019214265a675f69fe4bcc14e", label: "Nora", description: "Female", group: "female" },
+  { value: "95df3b76803249da8b36795a55e9a535", label: "Harper", description: "Female", group: "female" },
+  { value: "c4e84d4cd97b4153bcd78560460f1c61", label: "Patricia", description: "Female", group: "female" },
+  { value: "a47bfeff3bc1493cb92a04c8fe4eb762", label: "Owen", description: "Male", group: "male" },
+  { value: "b905eff67d954eb7bbe0754e6e62b3ea", label: "Marco", description: "Male", group: "male" },
+  { value: "f022291776c7474eb71403c454142ba6", label: "Milo", description: "Male", group: "male" },
+  { value: "c2bc3b0c9c7943f3a49e5b7cdb730792", label: "Jonah", description: "Male", group: "male" },
+];
 
 export const ELEVENLABS_VOICES: SelectOption<string>[] = [
   { value: "EXAVITQu4vr4xnSDxMaL", label: "Sarah", description: "Female, confident and warm", group: "female" },
