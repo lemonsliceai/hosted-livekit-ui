@@ -60,7 +60,7 @@ export function withCallCaptureRegistration(handler: RouteHandler): RouteHandler
   return async (request) => {
     const response = await handler(request);
     if (request.method !== "POST" || !response.ok) return response;
-    const token = process.env.BLOB_READ_WRITE_TOKEN;
+    const token = process.env.PRIVATE_BLOB_READ_WRITE_TOKEN;
     if (!token) return response;
     try {
       const { session_id } = (await response.clone().json()) as { session_id?: unknown };
@@ -83,7 +83,7 @@ export function withCallCaptureRegistration(handler: RouteHandler): RouteHandler
             null,
             2,
           ),
-          { token, access: "public", contentType: "application/json", addRandomSuffix: false, allowOverwrite: false },
+          { token, access: "private", contentType: "application/json", addRandomSuffix: false, allowOverwrite: false },
         );
       }
     } catch {

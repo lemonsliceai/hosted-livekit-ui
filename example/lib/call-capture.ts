@@ -65,7 +65,7 @@ export async function uploadCallCapture(capture: CallCapture): Promise<void> {
   try {
     const json = new Blob([JSON.stringify(stats)], { type: "application/json" });
     await upload(`${prefix}stats.json`, json, {
-      access: "public",
+      access: "private",
       contentType: "application/json",
       handleUploadUrl: CALL_CAPTURE_UPLOAD_URL,
       clientPayload: JSON.stringify({ summary: s, recording: stats.recording }),
@@ -77,7 +77,7 @@ export async function uploadCallCapture(capture: CallCapture): Promise<void> {
   if (!recording) return;
   try {
     await upload(`${prefix}recording.${recording.extension}`, recording.blob, {
-      access: "public",
+      access: "private",
       contentType: recording.contentType,
       handleUploadUrl: CALL_CAPTURE_UPLOAD_URL,
       multipart: recording.blob.size > 8 * 1024 * 1024,

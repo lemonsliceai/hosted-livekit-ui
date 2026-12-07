@@ -28,9 +28,9 @@ const MAX_STATS_BYTES = 50 * 1024 * 1024;
 const MAX_RECORDING_BYTES = 300 * 1024 * 1024;
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
-  const token = process.env.BLOB_READ_WRITE_TOKEN;
+  const token = process.env.PRIVATE_BLOB_READ_WRITE_TOKEN;
   const sessionId = request.nextUrl.searchParams.get("session_id") ?? "";
-  if (!token) return NextResponse.json({ error: "BLOB_READ_WRITE_TOKEN is not set" }, { status: 500 });
+  if (!token) return NextResponse.json({ error: "PRIVATE_BLOB_READ_WRITE_TOKEN is not set" }, { status: 500 });
   if (!CALL_CAPTURE_SESSION_ID_RE.test(sessionId)) {
     return NextResponse.json({ error: "Invalid session_id" }, { status: 400 });
   }
@@ -43,8 +43,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const body = (await request.json()) as HandleUploadBody;
   try {
-    const token = process.env.BLOB_READ_WRITE_TOKEN;
-    if (!token) throw new Error("BLOB_READ_WRITE_TOKEN is not set");
+    const token = process.env.PRIVATE_BLOB_READ_WRITE_TOKEN;
+    if (!token) throw new Error("PRIVATE_BLOB_READ_WRITE_TOKEN is not set");
 
     const jsonResponse = await handleUpload({
       token,
@@ -104,10 +104,10 @@ function logSession(
 }
 
 /**
- * Public URL of a pathname in this store. Tokens look like `vercel_blob_rw_<storeId>_<secret>`;
+ * URL of a pathname in this store (private: opening it needs the token or a signed link). Tokens look like `vercel_blob_rw_<storeId>_<secret>`;
  * the host is the store id, lowercased.
  */
 function blobUrl(token: string, pathname: string): string {
   const storeId = /^vercel_blob_rw_([A-Za-z0-9]+)_/.exec(token)?.[1];
-  return storeId ? `https://${storeId.toLowerCase()}.public.blob.vercel-storage.com/${pathname}` : pathname;
+  return storeId ? `https://${storeId.toLowerCase()}.private.blob.vercel-storage.com/${pathname}` : pathname;
 }
