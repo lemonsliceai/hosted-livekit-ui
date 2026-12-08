@@ -288,7 +288,7 @@ export class CallCaptureSession {
       if (hasFrame && v.readyState === "live" && a.readyState === "live" && pickRecordingMimeType()) {
         this.recorder = AvatarMediaRecorder.start({ video: v, audio: a }).then(
           (r) => {
-            this.event("recording_start");
+            this.event("recording_start", { audioPath: r.audioPath });
             return r;
           },
           (e: unknown) => {

@@ -10,9 +10,12 @@
 /** Target short side. Best effort: falls back to the stream's own size if the browser can't scale. */
 const SHORT_SIDE_PX = 360;
 const VIDEO_BITS_PER_SECOND = 600_000;
-const AUDIO_BITS_PER_SECOND = 64_000;
+const AUDIO_BITS_PER_SECOND = 128_000;
 
-/** WebM first: Chrome/Firefox's WebM muxer is the mature path. MP4 is for Safari. */
+/** How long to wait for WebKit to start the recording's AudioContext. */
+const AUDIO_CONTEXT_TIMEOUT_MS = 1_000;
+
+/** WebM first, in every browser that can record it. MP4 is for older Safari, which can't. */
 const MIME_CANDIDATES = [
   "video/webm;codecs=vp8,opus",
   "video/webm;codecs=vp9,opus",
@@ -20,6 +23,11 @@ const MIME_CANDIDATES = [
   "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
   "video/mp4",
 ];
+
+/** Apple's engine: Safari, and the other iPhone/iPad browsers built on it. */
+function isWebKit(): boolean {
+  return typeof navigator !== "undefined" && navigator.vendor === "Apple Computer, Inc.";
+}
 
 export function pickRecordingMimeType(): string | null {
   if (typeof MediaRecorder === "undefined") return null;
@@ -68,6 +76,62 @@ async function scaledVideoClone(track: MediaStreamTrack): Promise<MediaStreamTra
   return clone;
 }
 
+type RecordedAudio = {
+  track: MediaStreamTrack;
+  /** `direct`: the received track itself. `webaudio`: passed through Web Audio first. */
+  path: "direct" | "webaudio";
+  release: () => void;
+};
+
+function directAudio(track: MediaStreamTrack): RecordedAudio {
+  // Clones so stopping the recorder never touches playback.
+  const clone = track.clone();
+  return { track: clone, path: "direct", release: () => clone.stop() };
+}
+
+/**
+ * WebKit's MediaRecorder garbles a stereo WebRTC track: 10 ms of sound, 10 ms of silence, over and
+ * over.
+ */
+async function webKitAudio(track: MediaStreamTrack): Promise<RecordedAudio> {
+  let ctx: AudioContext | null = null;
+  const clone = track.clone();
+  try {
+    const c = new AudioContext({ sampleRate: 48_000 });
+    ctx = c;
+    if (c.state !== "running") {
+      await Promise.race([c.resume(), new Promise((r) => setTimeout(r, AUDIO_CONTEXT_TIMEOUT_MS))]);
+    }
+    if ((c.state as AudioContextState) !== "running") throw new Error("AudioContext did not start");
+    const source = c.createMediaStreamSource(new MediaStream([clone]));
+    const out = c.createMediaStreamDestination();
+    source.connect(out);
+    // iOS interrupts the context when the page goes to the background or a phone call comes in.
+    const resume = () => {
+      if (document.visibilityState === "visible" && c.state !== "running" && c.state !== "closed") {
+        c.resume().catch(() => {});
+      }
+    };
+    c.addEventListener("statechange", resume);
+    document.addEventListener("visibilitychange", resume);
+    return {
+      track: out.stream.getAudioTracks()[0]!,
+      path: "webaudio",
+      release: () => {
+        c.removeEventListener("statechange", resume);
+        document.removeEventListener("visibilitychange", resume);
+        source.disconnect();
+        clone.stop();
+        c.close().catch(() => {});
+      },
+    };
+  } catch {
+    clone.stop();
+    ctx?.close().catch(() => {});
+    return directAudio(track);
+  }
+}
+
 export class AvatarMediaRecorder {
   private readonly recorder: MediaRecorder;
   private readonly chunks: Blob[] = [];
@@ -81,17 +145,16 @@ export class AvatarMediaRecorder {
     const mimeType = pickRecordingMimeType();
     if (!mimeType) throw new Error("No supported MediaRecorder type");
     const video = await scaledVideoClone(tracks.video);
-    // Clones so stopping the recorder never touches playback.
-    const audio = tracks.audio.clone();
+    const audio = isWebKit() ? await webKitAudio(tracks.audio) : directAudio(tracks.audio);
     return new AvatarMediaRecorder(mimeType, video, audio);
   }
 
   private constructor(
     private readonly mimeType: string,
     private readonly videoClone: MediaStreamTrack,
-    private readonly audioClone: MediaStreamTrack,
+    private readonly audio: RecordedAudio,
   ) {
-    this.recorder = new MediaRecorder(new MediaStream([videoClone, audioClone]), {
+    this.recorder = new MediaRecorder(new MediaStream([videoClone, audio.track]), {
       mimeType,
       videoBitsPerSecond: VIDEO_BITS_PER_SECOND,
       audioBitsPerSecond: AUDIO_BITS_PER_SECOND,
@@ -104,6 +167,10 @@ export class AvatarMediaRecorder {
     this.recorder.start(1000);
   }
 
+  get audioPath(): RecordedAudio["path"] {
+    return this.audio.path;
+  }
+
   stop(): Promise<AvatarRecordingResult | null> {
     if (this.stopPromise) return this.stopPromise;
     const s = this.videoClone.getSettings();
@@ -113,7 +180,7 @@ export class AvatarMediaRecorder {
       const durationMs = performance.now() - this.startedAt;
       const finish = () => {
         this.videoClone.stop();
-        this.audioClone.stop();
+        this.audio.release();
         if (this.chunks.length === 0) {
           resolve(null);
           return;
