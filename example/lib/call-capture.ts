@@ -2,7 +2,7 @@
 
 /**
  * Call-quality capture for the demo page: after hangup, uploads the avatar recording, the
- * visitor's microphone and the WebRTC stats
+ * visitor's microphone and the WebRTC stats, then has the server combine both voices into one video
  */
 
 import type { CallCapture, CallCaptureOptions } from "@lemonslice/hosted-call";
@@ -62,6 +62,7 @@ export async function uploadCallCapture(capture: CallCapture): Promise<void> {
   const prefix = (await lookUpPrefix(sessionId)) ?? localPrefix(sessionId, stats.clock.startedAtEpochMs);
   prefixes.delete(sessionId);
 
+  let statsUploaded = false;
   try {
     const json = new Blob([JSON.stringify(stats)], { type: "application/json" });
     await upload(`${prefix}stats.json`, json, {
@@ -70,11 +71,13 @@ export async function uploadCallCapture(capture: CallCapture): Promise<void> {
       handleUploadUrl: CALL_CAPTURE_UPLOAD_URL,
       clientPayload: JSON.stringify({ summary: s, recording: stats.recording, mic: stats.mic }),
     });
+    statsUploaded = true;
   } catch (error) {
     console.warn("[lemonslice] call stats upload failed", error);
   }
 
   // Before the avatar recording: much smaller. mic.webm, then mic-2.webm... if the microphone changed.
+  let micsUploaded = 0;
   for (const [i, m] of mic.entries()) {
     try {
       await upload(`${prefix}mic${i ? `-${i + 1}` : ""}.${m.extension}`, m.blob, {
@@ -83,6 +86,7 @@ export async function uploadCallCapture(capture: CallCapture): Promise<void> {
         handleUploadUrl: CALL_CAPTURE_UPLOAD_URL,
         multipart: m.blob.size > 8 * 1024 * 1024,
       });
+      micsUploaded += 1;
     } catch (error) {
       console.warn("[lemonslice] microphone upload failed", error);
     }
@@ -98,6 +102,21 @@ export async function uploadCallCapture(capture: CallCapture): Promise<void> {
     });
   } catch (error) {
     console.warn("[lemonslice] call recording upload failed", error);
+    return;
+  }
+
+  // Needs all three: the stats say how the files line up.
+  if (!statsUploaded || !micsUploaded) return;
+  try {
+    const r = await fetch(`${CALL_CAPTURE_UPLOAD_URL}/combine`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ session_id: sessionId }),
+      keepalive: true,
+    });
+    if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
+  } catch (error) {
+    console.warn("[lemonslice] combining the recording failed", error);
   }
 }
 

@@ -15,6 +15,7 @@ import {
 //   stats.json          WebRTC stats, frame timing, events
 //   recording.webm|mp4  the avatar as the visitor received it
 //   mic.webm|mp4        the visitor's microphone (mic-2, mic-3... if it changed mid-call)
+//   combined.webm|mp4   both voices in one video, made by ./combine after the uploads
 //
 // GET ?session_id= returns that folder, so the browser uploads next to session.json.
 //
