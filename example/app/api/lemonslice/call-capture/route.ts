@@ -14,6 +14,7 @@ import {
 //   session.json        written by start-call: caller IP and location
 //   stats.json          WebRTC stats, frame timing, events
 //   recording.webm|mp4  the avatar as the visitor received it
+//   mic.webm|mp4        the visitor's microphone (mic-2, mic-3... if it changed mid-call)
 //
 // GET ?session_id= returns that folder, so the browser uploads next to session.json.
 //
@@ -56,10 +57,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         if (!m || m[3] === "session.json") throw new CaptureUploadRefused("Invalid capture path", 400);
         const [, prefix, sessionId] = m as unknown as [string, string, string, string];
         const isStats = m[3] === "stats.json";
+        const isMic = m[3]!.startsWith("mic");
         await assertSessionRegistered(token, prefix);
         if (isStats) logSession(token, sessionId, prefix, request, clientPayload);
         return {
-          allowedContentTypes: isStats ? ["application/json"] : ["video/webm", "video/mp4"],
+          allowedContentTypes: isStats
+            ? ["application/json"]
+            : isMic
+              ? ["audio/webm", "audio/mp4"]
+              : ["video/webm", "video/mp4"],
           maximumSizeInBytes: isStats ? MAX_STATS_BYTES : MAX_RECORDING_BYTES,
           addRandomSuffix: false,
           allowOverwrite: false,
@@ -81,7 +87,11 @@ function logSession(
   request: NextRequest,
   clientPayload: string | null,
 ) {
-  let payload: { summary?: unknown; recording?: { contentType?: string } | null } = {};
+  let payload: {
+    summary?: unknown;
+    recording?: { contentType?: string } | null;
+    mic?: { contentType?: string }[];
+  } = {};
   try {
     payload = JSON.parse(clientPayload ?? "{}");
   } catch {
@@ -98,6 +108,9 @@ function logSession(
       session: `${dir}session.json`,
       stats: `${dir}stats.json`,
       recording: payload.recording ? `${dir}recording.${ext}` : null,
+      mic: (payload.mic ?? []).map(
+        (m, i) => `${dir}mic${i ? `-${i + 1}` : ""}.${m.contentType === "audio/mp4" ? "mp4" : "webm"}`,
+      ),
       summary: payload.summary ?? null,
     })}`,
   );

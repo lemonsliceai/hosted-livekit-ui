@@ -13,6 +13,7 @@ import {
   type TrackPublication,
 } from "livekit-client";
 import { AvatarMediaRecorder, pickRecordingMimeType, type AvatarRecordingResult } from "./mediaRecorder";
+import { MicRecorder, pickMicMimeType, type MicRecordingResult } from "./micRecorder";
 import {
   deriveInterval,
   readInbound,
@@ -29,6 +30,8 @@ const ATTACH_POLL_MS = 200;
 const MAX_FRAMES = 120_000;
 const MAX_EVENTS = 5_000;
 const FINAL_STATS_TIMEOUT_MS = 1500;
+/** Files per call: one, plus one each time the browser swaps the microphone track. */
+const MAX_MIC_RECORDINGS = 20;
 
 export type CaptureEvent = { t: number; type: string } & Record<string, unknown>;
 
@@ -76,6 +79,14 @@ export type CallCaptureStats = {
     width: number | null;
     height: number | null;
   } | null;
+  /** The visitor's microphone, in order. */
+  mic: {
+    /** Capture time of the file's start. */
+    offsetMs: number;
+    durationMs: number;
+    contentType: string;
+    bytes: number;
+  }[];
   client: Record<string, unknown>;
   server: Record<string, unknown> | null;
   summary: CaptureSummary;
@@ -123,6 +134,8 @@ export type CallCapture = {
   stats: CallCaptureStats;
   /** Null when the browser can't record or no media arrived. */
   recording: AvatarRecordingResult | null;
+  /** The visitor's microphone */
+  mic: MicRecordingResult[];
 };
 
 type VideoFrameMeta = {
@@ -153,6 +166,8 @@ export class CallCaptureSession {
   private polling = false;
   private stopped = false;
   private recorder: Promise<AvatarMediaRecorder | null> | null = null;
+  private readonly mics: MicRecorder[] = [];
+  private micFailed = false;
   private videoEl: RvfcVideo | null = null;
   private detachVideoEl: (() => void) | null = null;
   private agentSpeaking = false;
@@ -162,13 +177,17 @@ export class CallCaptureSession {
   constructor(
     private readonly room: Room,
     private readonly sessionId: string,
-    private readonly options: { record?: boolean } = {},
+    private readonly options: { record?: boolean; recordMic?: boolean } = {},
   ) {
     this.event("capture_start", { recordingSupported: pickRecordingMimeType() != null });
     this.listen();
-    this.statsTimer = setInterval(() => void this.sample(), STATS_INTERVAL_MS);
+    this.statsTimer = setInterval(() => {
+      this.attachMic();
+      void this.sample();
+    }, STATS_INTERVAL_MS);
     this.attachTimer = setInterval(() => this.attach(), ATTACH_POLL_MS);
     this.attach();
+    this.attachMic();
   }
 
   private now(): number {
@@ -234,6 +253,7 @@ export class CallCaptureSession {
       this.event("track_unsubscribed", pubInfo(pub, p)),
     );
     on(RoomEvent.TrackSubscriptionFailed, (sid: string) => this.event("track_subscription_failed", { sid }));
+    on(RoomEvent.LocalTrackPublished, () => this.attachMic());
     on(RoomEvent.TrackMuted, (pub: TrackPublication, p: Participant) => this.event("track_muted", pubInfo(pub, p)));
     on(RoomEvent.TrackUnmuted, (pub: TrackPublication, p: Participant) =>
       this.event("track_unmuted", pubInfo(pub, p)),
@@ -302,6 +322,22 @@ export class CallCaptureSession {
     if (done && this.attachTimer) {
       clearInterval(this.attachTimer);
       this.attachTimer = null;
+    }
+  }
+
+  /** Records the microphone track, and the new one whenever LiveKit or the browser replaces it. */
+  private attachMic() {
+    if (this.stopped || !this.options.recordMic || this.micFailed || this.mics.length >= MAX_MIC_RECORDINGS) return;
+    const track = this.room.localParticipant.getTrackPublication(Track.Source.Microphone)?.track?.mediaStreamTrack;
+    if (!track || track.readyState !== "live" || this.mics[this.mics.length - 1]?.track === track) return;
+    const mimeType = pickMicMimeType();
+    try {
+      if (!mimeType) throw new Error("No supported MediaRecorder audio type");
+      this.mics.push(new MicRecorder(track, mimeType));
+      this.event("mic_recording_start", { index: this.mics.length });
+    } catch (e) {
+      this.micFailed = true;
+      this.event("mic_recording_error", { message: e instanceof Error ? e.message : String(e) });
     }
   }
 
@@ -391,6 +427,7 @@ export class CallCaptureSession {
 
     const recorder = await this.recorder;
     const recording = recorder ? await recorder.stop() : null;
+    const mic = (await Promise.all(this.mics.map((m) => m.stop().catch(() => null)))).filter((m) => m != null);
     const endedAt = performance.now();
     const stalls = findStalls(this.frames);
     const { agent } = this.agentTracks();
@@ -414,6 +451,12 @@ export class CallCaptureSession {
             height: recording.height,
           }
         : null,
+      mic: mic.map((m) => ({
+        offsetMs: this.rel(m.startedAt),
+        durationMs: Math.round(m.durationMs),
+        contentType: m.contentType,
+        bytes: m.blob.size,
+      })),
       client: clientInfo(),
       server: this.room.serverInfo ? { ...this.room.serverInfo } : null,
       summary: summarize(this.samples, this.frames, stalls, endedAt - this.t0, this.reconnects),
@@ -422,7 +465,7 @@ export class CallCaptureSession {
       frames: this.frames,
       events: this.events,
     };
-    return { sessionId: this.sessionId, stats, recording };
+    return { sessionId: this.sessionId, stats, recording, mic };
   }
 
   private async waitAndSample() {

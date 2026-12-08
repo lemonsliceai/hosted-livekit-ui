@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Call-quality capture for the demo page: after hangup, uploads the avatar recording and the
- * WebRTC stats
+ * Call-quality capture for the demo page: after hangup, uploads the avatar recording, the
+ * visitor's microphone and the WebRTC stats
  */
 
 import type { CallCapture, CallCaptureOptions } from "@lemonslice/hosted-call";
@@ -55,7 +55,7 @@ function pacificDateHour(at: Date): [string, string] {
 
 /** Stats first: small, and the most useful part if the recording upload fails. */
 export async function uploadCallCapture(capture: CallCapture): Promise<void> {
-  const { sessionId, stats, recording } = capture;
+  const { sessionId, stats, recording, mic } = capture;
   if (!CALL_CAPTURE_SESSION_ID_RE.test(sessionId)) return;
   const { upload } = await import("@vercel/blob/client");
   const s = stats.summary;
@@ -68,10 +68,24 @@ export async function uploadCallCapture(capture: CallCapture): Promise<void> {
       access: "private",
       contentType: "application/json",
       handleUploadUrl: CALL_CAPTURE_UPLOAD_URL,
-      clientPayload: JSON.stringify({ summary: s, recording: stats.recording }),
+      clientPayload: JSON.stringify({ summary: s, recording: stats.recording, mic: stats.mic }),
     });
   } catch (error) {
     console.warn("[lemonslice] call stats upload failed", error);
+  }
+
+  // Before the avatar recording: much smaller. mic.webm, then mic-2.webm... if the microphone changed.
+  for (const [i, m] of mic.entries()) {
+    try {
+      await upload(`${prefix}mic${i ? `-${i + 1}` : ""}.${m.extension}`, m.blob, {
+        access: "private",
+        contentType: m.contentType,
+        handleUploadUrl: CALL_CAPTURE_UPLOAD_URL,
+        multipart: m.blob.size > 8 * 1024 * 1024,
+      });
+    } catch (error) {
+      console.warn("[lemonslice] microphone upload failed", error);
+    }
   }
 
   if (!recording) return;
@@ -95,5 +109,6 @@ export function callCaptureOptions(onSessionStart?: (sessionId: string) => void)
       onSessionStart?.(sessionId);
     },
     onCapture: uploadCallCapture,
+    recordMic: true,
   };
 }

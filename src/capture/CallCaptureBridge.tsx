@@ -15,6 +15,10 @@ export type CallCaptureOptions = {
   onCapture?: (capture: CallCapture) => void | Promise<void>;
   /** Record the avatar's audio and video. Default true; false keeps stats only. */
   record?: boolean;
+  /**
+   * Also record the visitor's microphone, as separate audio.
+   */
+  recordMic?: boolean;
 };
 
 /**
@@ -51,7 +55,10 @@ export function CallCaptureBridge({ sessionId, options }: { sessionId: string; o
       entry.finishTimer = null;
     } else {
       entry = {
-        session: new CallCaptureSession(room, sessionId, { record: optionsRef.current.record }),
+        session: new CallCaptureSession(room, sessionId, {
+          record: optionsRef.current.record,
+          recordMic: optionsRef.current.recordMic,
+        }),
         room,
         finishTimer: null,
       };

@@ -33,7 +33,7 @@ export function capturePrefix(sessionId: string, startedAt: Date) {
 
 /** Matches a capture file and splits out its folder, session id and file name. */
 export const CAPTURE_PATH_RE =
-  /^(call-captures\/\d{4}-\d{2}-\d{2}\/\d{2}\/([A-Za-z0-9_-]{1,128})\/)(session\.json|stats\.json|recording\.(?:webm|mp4))$/;
+  /^(call-captures\/\d{4}-\d{2}-\d{2}\/\d{2}\/([A-Za-z0-9_-]{1,128})\/)(session\.json|stats\.json|(?:recording|mic(?:-\d{1,2})?)\.(?:webm|mp4))$/;
 
 /**
  * The folder start-call registered a session in. Checks the current hour and the ones before it,

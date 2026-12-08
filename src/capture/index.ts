@@ -16,4 +16,5 @@ export {
   type CaptureSummary,
 } from "./callCapture";
 export { type AvatarRecordingResult } from "./mediaRecorder";
+export { type MicRecordingResult } from "./micRecorder";
 export { type StatsSample, type IntervalStats } from "./rtcStats";
