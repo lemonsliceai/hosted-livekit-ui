@@ -11,6 +11,8 @@ const handler = createRoomHandler({
   room: { prompt: CHARACTER_PROMPT, voiceId: VOICE_ID, agentImageUrl: AGENT_IMAGE_URL, agentOverrides: AGENT_OVERRIDES },
   webhookUrl: process.env.WEBHOOK_URL,
   livekitAgentNameOverride: process.env.LEMONSLICE_LIVEKIT_AGENT_NAME,
+  // Debug: accept the call setup's voice pipeline pick. Same switch as the picker on the page.
+  allowVoicePipelinePick: process.env.NEXT_PUBLIC_VOICE_PIPELINE_PICKER === "1",
 
   // Per-visitor config instead of constants:
   //

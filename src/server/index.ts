@@ -1,6 +1,14 @@
 // Avoid editing
 
 import { httpsImageUrl } from "./https-image-url";
+import { parseLanguageTag, parseVoicePipeline, type VoicePipeline } from "../core/voicePipelines";
+
+export {
+  DEFAULT_VOICE_PIPELINE,
+  SUBTITLE_LANGUAGES,
+  VOICE_PIPELINE_MODELS,
+  type VoicePipeline,
+} from "../core/voicePipelines";
 
 /**
  * Early-access prompt overrides. Only read for models LemonSlice has enabled on
@@ -36,6 +44,17 @@ export type AvatarConfig = {
   webhookUrl?: string;
   /** Early access only. See `AgentOverrides`. */
   agentOverrides?: AgentOverrides;
+  /**
+   * Voice pipeline for the call: cascaded (STT, LLM, TTS) or realtime (speech to speech), with
+   * each model one of `VOICE_PIPELINE_MODELS`. Omit for the default pipeline.
+   */
+  voicePipeline?: VoicePipeline;
+  /**
+   * Translate her transcript lines into `translateTo`, a BCP 47 tag such as "ja" or "zh-Hans".
+   * Omit to leave them untranslated. A pick in the debug menu (`allowVoicePipelinePick`) wins. Her language follows the visitor's on a multilingual
+   * pipeline (realtime, or STT 3.7 Realtime Agent).
+   */
+  subtitles?: { translateTo?: string };
 };
 
 const MAX_OVERRIDE_LENGTH = 40000;
@@ -98,6 +117,12 @@ export type CreateRoomHandlerOptions = {
   livekitAgentNameOverride?: string;
   /** Defaults to `/hosted-voice-match` next to `/rooms` in `lemonSliceUrl`. */
   voiceMatchUrl?: string;
+  /**
+   * Debug. Lets the call setup's voice pipeline picker (`voicePipelinePicker` on
+   * `<LemonSliceCall>`) choose the pipeline, in place of the room's `voicePipeline`. Off by
+   * default: without it, a pipeline sent from the browser is ignored.
+   */
+  allowVoicePipelinePick?: boolean;
 };
 
 /**
@@ -123,6 +148,7 @@ export function createRoomHandler({
   authorize,
   livekitAgentNameOverride,
   voiceMatchUrl,
+  allowVoicePipelinePick = false,
 }: CreateRoomHandlerOptions) {
   const matchUrl = voiceMatchUrl || lemonSliceUrl.replace(/\/rooms\/?$/, "/hosted-voice-match");
   return async function handleCreateRoom(request: Request): Promise<Response> {
@@ -134,6 +160,8 @@ export function createRoomHandler({
       voice_id?: unknown;
       model?: unknown;
       agent_image_url?: unknown;
+      voice_pipeline?: unknown;
+      subtitles_translate_to?: unknown;
     };
     const supportsVp9 = browser?.supports_vp9 === true;
     const requestedVoiceId =
@@ -176,6 +204,27 @@ export function createRoomHandler({
     if (overrides && "error" in overrides) {
       return Response.json({ error: overrides.error }, { status: 400 });
     }
+    const pipeline = voicePipelineFor(
+      allowVoicePipelinePick ? browser?.voice_pipeline : undefined,
+      config.voicePipeline,
+    );
+    if (pipeline && "error" in pipeline) {
+      return Response.json({ error: pipeline.error }, { status: 400 });
+    }
+    const subtitles = subtitleLanguageFor(
+      allowVoicePipelinePick ? browser?.subtitles_translate_to : undefined,
+      config.subtitles?.translateTo,
+    );
+    if (subtitles && "error" in subtitles) {
+      return Response.json({ error: subtitles.error }, { status: 400 });
+    }
+    // LemonSlice forwards only plain values in agent_overrides to the agent, so the new fields
+    // ride there: the pipeline as JSON, the subtitle language as a tag.
+    const agentOverrides = {
+      ...overrides?.agent_overrides,
+      ...(pipeline ? { voice_pipeline: JSON.stringify(pipeline.pipeline) } : {}),
+      ...(subtitles?.tag ? { subtitles_translate_to: subtitles.tag } : {}),
+    };
 
     let upstream: Response;
     try {
@@ -191,7 +240,7 @@ export function createRoomHandler({
           ...(requestedModel ? { model: requestedModel } : {}),
           ...(sessionWebhookUrl ? { webhook_url: sessionWebhookUrl } : {}),
           ...(agentNameOverride ? { livekit_agent_name_override: agentNameOverride } : {}),
-          ...(overrides ? { agent_overrides: overrides.agent_overrides } : {}),
+          ...(Object.keys(agentOverrides).length > 0 ? { agent_overrides: agentOverrides } : {}),
         }),
       });
     } catch (error) {
@@ -207,6 +256,41 @@ export function createRoomHandler({
     const { room_url, token, session_id } = payload as Record<string, unknown>;
     return Response.json({ room_url, token, session_id }, { status: upstream.status });
   };
+}
+
+/** The browser's pick when it may choose, else the room's. Undefined for the default pipeline. */
+function voicePipelineFor(
+  picked: unknown,
+  configured: VoicePipeline | undefined,
+): { pipeline: VoicePipeline } | { error: string } | undefined {
+  for (const [value, name] of [
+    [picked, "voice_pipeline"],
+    [configured, "room voicePipeline"],
+  ] as const) {
+    if (value == null) continue;
+    const pipeline = parseVoicePipeline(value);
+    if (!pipeline) return { error: `${name} is not a supported voice pipeline` };
+    return { pipeline };
+  }
+  return undefined;
+}
+
+/** The browser's pick when it may choose ("off" turns them off), else the room's. */
+function subtitleLanguageFor(
+  picked: unknown,
+  configured: string | undefined,
+): { tag: string | null } | { error: string } | undefined {
+  if (picked === "off") return { tag: null };
+  for (const [value, name] of [
+    [picked, "subtitles_translate_to"],
+    [configured, "room subtitles.translateTo"],
+  ] as const) {
+    if (value == null || value === "") continue;
+    const tag = parseLanguageTag(value);
+    if (!tag) return { error: `${name} must be a BCP 47 language tag, e.g. "ja" or "zh-Hans"` };
+    return { tag };
+  }
+  return undefined;
 }
 
 async function matchedVoice(apiKey: string, url: string, imageUrl: string): Promise<string | null> {

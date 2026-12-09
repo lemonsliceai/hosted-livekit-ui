@@ -22,3 +22,10 @@ export {
   type RoomRequest,
   type StartCallOptions,
 } from "./core";
+export {
+  DEFAULT_VOICE_PIPELINE,
+  VOICE_PIPELINE_MODELS,
+  type VoicePipeline,
+  type VoicePipelineModel,
+  type VoicePipelineType,
+} from "./core/voicePipelines";

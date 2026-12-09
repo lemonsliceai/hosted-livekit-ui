@@ -1,6 +1,6 @@
 "use client";
 
-import { RoomAudioRenderer, useRoomContext, useTrackToggle } from "@livekit/components-react";
+import { RoomAudioRenderer, useRoomContext, useTrackToggle, useTracks } from "@livekit/components-react";
 import { RoomEvent, Track, type Participant, type Room } from "livekit-client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useAvatarVideo } from "../core/useAvatarVideo";
@@ -35,6 +35,8 @@ export type CallPanelProps = {
   suggestions?: readonly Suggestion[];
   /** The reference image the call started on, so the pill for her current image is hidden. */
   portraitImage?: string;
+  /** Voice only: no avatar video. The call is live once her voice track arrives. */
+  voiceOnly?: boolean;
   /**
    * PreCall UI state
    */
@@ -64,10 +66,13 @@ export function CallPanel({
   sessionId = null,
   suggestions = [],
   portraitImage,
+  voiceOnly = false,
   preCall,
 }: CallPanelProps) {
   const room = useRoomContext();
   const avatarTrack = useAvatarVideo();
+  const agentVoice = useAgentVoice(room);
+  const ready = voiceOnly ? agentVoice !== null : Boolean(avatarTrack);
   const { toggle: toggleMic, enabled: micEnabled, pending: micPending } = useTrackToggle({
     source: Track.Source.Microphone,
   });
@@ -100,8 +105,8 @@ export function CallPanel({
   };
 
   useEffect(() => {
-    if (avatarTrack) onAvatarReady();
-  }, [avatarTrack, onAvatarReady]);
+    if (ready) onAvatarReady();
+  }, [ready, onAvatarReady]);
 
   const connected = !preCall;
   const composer = (
@@ -122,7 +127,8 @@ export function CallPanel({
           <AvatarStage
             agentImageUrl={agentImageUrl}
             avatarTrack={avatarTrack}
-            calling={connected ? !avatarTrack : Boolean(preCall?.calling)}
+            calling={connected ? !ready : Boolean(preCall?.calling)}
+            voiceOnly={voiceOnly}
             pending={preCall?.pending}
             overlay={preCall?.overlay}
             caption={caption}
@@ -174,6 +180,18 @@ export function CallPanel({
       <RoomAudioRenderer />
     </>
   );
+}
+
+/** The identity of whoever publishes her voice in a voice-only call: the worker, not an avatar. */
+function useAgentVoice(room: Room): string | null {
+  const tracks = useTracks([Track.Source.Microphone]);
+  const voice = tracks.find(
+    (entry) =>
+      entry.participant.identity !== room.localParticipant.identity &&
+      !entry.participant.identity.includes("lemonslice-avatar") &&
+      entry.publication?.track != null,
+  );
+  return voice?.participant.identity ?? null;
 }
 
 /** Whether an action is in flight on the agent. */

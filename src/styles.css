@@ -58,6 +58,8 @@
   color: var(--ls-fg);
   font-family: var(--ls-font);
   color-scheme: light;
+  /* The debug menu floats in the corner. */
+  position: relative;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1025,4 +1027,111 @@
 .lemonslice-call .ls-fade-top {
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 40px);
   mask-image: linear-gradient(to bottom, transparent, #000 40px);
+}
+
+/* Debug menu (voicePipelinePicker): a pill in the top-left corner that opens a small panel. */
+.lemonslice-call .ls-debug {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.lemonslice-call .ls-debug-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px dashed var(--ls-glass-border);
+  border-radius: 9999px;
+  padding: 4px 10px;
+  background: var(--ls-glass);
+  color: var(--ls-fg);
+  font: 500 11px/16px ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.02em;
+  opacity: 0.7;
+  backdrop-filter: blur(8px);
+  transition:
+    opacity 150ms ease,
+    background-color 150ms ease;
+}
+
+.lemonslice-call .ls-debug-toggle:hover,
+.lemonslice-call .ls-debug-toggle[aria-expanded="true"] {
+  opacity: 1;
+  background: var(--ls-glass-hover);
+}
+
+.lemonslice-call .ls-debug-toggle:focus-visible {
+  outline: 2px solid var(--ls-focus);
+  outline-offset: 2px;
+}
+
+.lemonslice-call .ls-debug-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #f59e0b;
+}
+
+.lemonslice-call .ls-debug-panel {
+  display: flex;
+  /* Wide enough for the longest model name; never wider than the screen. */
+  width: 360px;
+  max-width: calc(100vw - 24px);
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid var(--ls-menu-border);
+  border-radius: 14px;
+  padding: 12px;
+  background: var(--ls-menu-bg);
+  box-shadow: var(--ls-menu-shadow);
+  animation: ls-menu-in 120ms ease-out;
+}
+
+.lemonslice-call .ls-debug-title,
+.lemonslice-call .ls-debug-note {
+  margin: 0;
+  font: 500 11px/16px ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.02em;
+  opacity: 0.5;
+}
+
+.lemonslice-call .ls-debug-title {
+  text-transform: uppercase;
+}
+
+/* Voice only: the image in a circle. */
+.lemonslice-call .ls-card[data-voice-only] {
+  background: transparent;
+}
+
+.lemonslice-call .ls-card[data-voice-only]::after {
+  content: none;
+}
+
+.lemonslice-call .ls-voice {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lemonslice-call .ls-voice-circle {
+  position: absolute;
+  width: min(60%, 280px);
+  aspect-ratio: 1;
+  border-radius: 9999px;
+}
+
+.lemonslice-call .ls-voice-circle {
+  overflow: hidden;
+  background: var(--ls-video-fallback);
+  box-shadow:
+    0 0 0 1px var(--ls-video-border),
+    0 24px 64px rgba(0, 0, 0, 0.25);
 }

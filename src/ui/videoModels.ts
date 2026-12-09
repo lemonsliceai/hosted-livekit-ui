@@ -1,6 +1,6 @@
 import type { SelectOption } from "./Select";
 
-export type LemonSliceVideoModel = "standard" | "premium" | "roleplay";
+export type LemonSliceVideoModel = "standard" | "premium" | "roleplay" | "voice";
 
 type VideoModelDefaults = {
   /** Model id sent to the room. */
@@ -11,13 +11,16 @@ type VideoModelDefaults = {
   transcriptOpen: boolean;
   /** Suggestion pills shown on the video. */
   suggestions: boolean;
+  /** No avatar video: the image in a circle, and only her voice. */
+  voiceOnly: boolean;
 };
 
 /** Per-model defaults. `models` entries can override the optional ones. */
 export const VIDEO_MODELS = {
-  standard: { id: "cwm-1-lite", label: "FaceTime Lite", crop: "portrait", transcriptOpen: false, suggestions: false },
-  premium: { id: "cwm-1", label: "FaceTime", crop: "portrait", transcriptOpen: false, suggestions: false },
-  roleplay: { id: "roleplay", label: "Roleplay", crop: "bust", transcriptOpen: true, suggestions: true },
+  standard: { id: "cwm-1-lite", label: "FaceTime Lite", crop: "portrait", transcriptOpen: false, suggestions: false, voiceOnly: false },
+  premium: { id: "cwm-1", label: "FaceTime", crop: "portrait", transcriptOpen: false, suggestions: false, voiceOnly: false },
+  roleplay: { id: "roleplay", label: "Roleplay", crop: "bust", transcriptOpen: true, suggestions: true, voiceOnly: false },
+  voice: { id: "none", label: "Voice only", crop: "portrait", transcriptOpen: false, suggestions: false, voiceOnly: true },
 } as const satisfies Record<LemonSliceVideoModel, VideoModelDefaults>;
 
 /** One entry in the video model dropdown. */
@@ -36,7 +39,7 @@ export type LemonSliceVideoModelInput = LemonSliceVideoModel | LemonSliceVideoMo
 
 export type ResolvedVideoModel = SelectOption<LemonSliceVideoModel> & { transcriptOpen: boolean };
 
-/** Shown when `models` is omitted. Roleplay has to be opted into. */
+/** Shown when `models` is omitted. Roleplay and voice only have to be opted into. */
 export const DEFAULT_VIDEO_MODELS: readonly LemonSliceVideoModel[] = ["standard", "premium"];
 
 /**

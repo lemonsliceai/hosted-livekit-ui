@@ -19,6 +19,8 @@ import { cropForModel, cropsForModels, fetchCrops, type CropResult } from "./ava
 import { PrepDotMatrix } from "./PrepDotMatrix";
 import { PreparingNotice } from "./PreparingNotice";
 import { fetchSuggestedVoice } from "./voiceMatch";
+import { DEFAULT_VOICE_PIPELINE, type VoicePipeline } from "../core/voicePipelines";
+import { VoicePipelineDebug } from "./VoicePipelineSetup";
 
 const NARROW_BELOW = 880;
 const MIC_BLOCKED_MESSAGE = "Microphone access was blocked. Allow it for your browser, then try again.";
@@ -69,6 +71,12 @@ export type LemonSliceCallProps = {
    * ends on that image.
    */
   suggestions?: readonly Suggestion[];
+  /**
+   * Debug: shows a floating debug menu in the corner of the call setup, to run the call cascaded (STT, LLM,
+   * TTS) or realtime (speech to speech) and pick each model. The pick is sent with the call.
+   * Off by default, and nothing is sent: the call runs on the default pipeline.
+   */
+  voicePipelinePicker?: boolean;
   /** Called whenever the call ends */
   onEnded?: () => void;
   /**
@@ -94,6 +102,7 @@ export function LemonSliceCall({
   suggestions = [],
   onEnded,
   avatarVariants = true,
+  voicePipelinePicker = false,
   className,
 }: LemonSliceCallProps) {
   const variantsOn = Boolean(avatarVariants && agentImageUrl);
@@ -105,6 +114,9 @@ export function LemonSliceCall({
   const [started, setStarted] = useState(false);
   const [startRequested, setStartRequested] = useState(false);
   const [pickedVoiceId, setPickedVoiceId] = useState("");
+  const [voicePipeline, setVoicePipeline] = useState<VoicePipeline>(DEFAULT_VOICE_PIPELINE);
+  // Debug menu: "off", or the BCP 47 tag her transcript is translated into.
+  const [subtitleLanguage, setSubtitleLanguage] = useState("off");
   const [prepareAttempt, setPrepareAttempt] = useState(0);
   const [prepareError, setPrepareError] = useState<string | null>(null);
   const modelOptions = resolveVideoModels(models);
@@ -265,6 +277,8 @@ export function LemonSliceCall({
       ...(sentVoiceId ? { voiceId: sentVoiceId } : {}),
       model: VIDEO_MODELS[videoModel].id,
       ...(imageUrl ? { agentImageUrl: imageUrl } : {}),
+      ...(voicePipelinePicker ? { voicePipeline } : {}),
+      ...(voicePipelinePicker ? { subtitlesTranslateTo: subtitleLanguage } : {}),
     });
   };
   const start = () => {
@@ -320,6 +334,7 @@ export function LemonSliceCall({
           sessionId={call.connection?.sessionId ?? null}
           suggestions={VIDEO_MODELS[videoModel].suggestions && Array.isArray(suggestions) ? suggestions : []}
           portraitImage={agentImageUrl}
+          voiceOnly={VIDEO_MODELS[videoModel].voiceOnly}
           preCall={
             call.connection
               ? undefined
@@ -370,6 +385,14 @@ export function LemonSliceCall({
           }
         />
       </LiveKitRoom>
+      {voicePipelinePicker && configuring && !startRequested && (
+        <VoicePipelineDebug
+          pipeline={voicePipeline}
+          onChange={setVoicePipeline}
+          subtitleLanguage={subtitleLanguage}
+          onSubtitleLanguageChange={setSubtitleLanguage}
+        />
+      )}
     </div>
   );
 }

@@ -214,6 +214,8 @@ room: async (request) => {
 | `voiceId` | Optional. Voice ID: Fish Audio by default, or the provider named by `agentOverrides.ttsModel`. Leave it out to have LemonSlice pick a Fish voice that fits the image. |
 | `agentImageUrl` | Public `https://` image of the avatar. |
 | `webhookUrl` | Optional. Overrides the handler's `webhookUrl` for this visitor. |
+| `voicePipeline` | Optional. `{ type: "cascaded", stt: { model }, llm: { model }, tts: { model } }` or `{ type: "realtime", model: "fishaudio/live-3" }`, each model one of `VOICE_PIPELINE_MODELS` (exported from `/server`). Cascaded models are LiveKit Inference models (TTS `fishaudio/s2.1-pro` or `fishaudio/drama-3`). Omit for today's pipeline. Her language follows the visitor's on a realtime pipeline, or with STT `assemblyai/assemblyai-stt-3-7-realtime-agent`. Sent to the agent as `agent_overrides.voice_pipeline`, a JSON string. |
+| `subtitles` | Optional. `{ translateTo: "ja" }`: her lines in the transcript (and the caption on the video) are translated into that BCP 47 language (`ja`, `en`, `zh-Hans`, `zh-Hant`, `ko`, …). Each sentence shows as soon as it is translated, ahead of her voice rather than in time with it. The visitor's lines stay as they said them. Sent as `agent_overrides.subtitles_translate_to`. Omit for none. |
 | `agentOverrides` | Optional. Roleplay only: `actionDetectorPrompt`, `directorPrompt`, and `actionDescriptionSuffix`, each up to 40,000 characters; an empty string keeps the backend's default. Any model: `ttsModel` ("provider/model", e.g. `elevenlabs/eleven_v4_turbo`; omit for Fish). `voiceId` is then one of that provider's voices; a voice the provider does not know fails on the first line and ends the call, the same as a wrong Fish voice. |
 
 Pass the avatar's voice to `<LemonSliceCall>` as `voiceId`, the same value as `voiceId` here.
@@ -224,6 +226,11 @@ image always gets the same voice). Suggested shows the voice's name when it is a
 If the visitor picks a voice other than **Suggested**, `createRoomHandler` uses that Fish Audio
 voice instead. With `agentOverrides.ttsModel` set, the pick is ignored and the room's `voiceId` is
 always used, since the picker only lists Fish voices.
+
+To pick the pipeline from a debug menu while testing, set `voicePipelinePicker` on
+`<LemonSliceCall>` and `allowVoicePipelinePick: true` on `createRoomHandler`. The pick then
+replaces the room's `voicePipeline`. Without `allowVoicePipelinePick`, a pipeline sent from the
+browser is ignored, and one that is not a listed combination is refused with a 400.
 
 ### Webhook events
 
@@ -353,13 +360,14 @@ If the room request fails, the component shows **Try again** and calls `onEnded`
 | `agentImageUrl` | Portrait shown before the video starts, and as the glow behind the stage. Use the same URL as `agentImageUrl` on the room. |
 | `voiceId` | Optional. Fish Audio voice for **Suggested**, sent when the call starts. Use the same ID as `voiceId` on the room. |
 | `onEnded` | Optional. Called when the call ends. |
-| `models` | Optional. Video models in dropdown order, first is default. Ids or `{ model, label?, description?, transcriptOpen? }`. Defaults to `["standard", "premium"]`. |
+| `models` | Optional. Video models in dropdown order, first is default. Ids or `{ model, label?, description?, transcriptOpen? }`. Defaults to `["standard", "premium"]`. `"voice"` is voice only (sent as model `none`): no avatar video, the image in a circle. No webhooks are sent for voice-only calls yet. |
 | `theme` | `system` (default), `light`, or `dark`. |
 | `drift` | Slow float of the portrait. Off by default. |
 | `glint` | Sparkles in front of the portrait. Off by default. |
 | `edgeFade` | Dissolves the frame into the backdrop. Off by default. |
 | `captions` | Shows what the visitor is saying on the video while the transcript is closed. On by default. |
 | `suggestions` | Optional. Roleplay only. Pills on the video once it is live; omit for none. A string, or `{ label, chatMessage?, turns?, sticky?, image?, roleplayPrompt? }`: `chatMessage` is sent as the visitor's line in place of the label, for a longer description than fits a pill; `turns` hides the pill after that many visitor messages (omit to keep it); `sticky` keeps an action pill after a tap so it can be tapped again (by default it leaves); `image` makes it a scene change ending on that public `https://` image, which then stays as the reference; `roleplayPrompt` replaces the default scene clip prompt. The pill for the current image is hidden, and all pills are disabled while an action is in flight. |
+| `voicePipelinePicker` | Optional. Debug. Shows a **Debug** pill in the top-left corner of the call setup that opens a voice pipeline menu: cascaded (STT, LLM, TTS) or realtime (speech to speech), and each model, plus Translate transcript (Off or a language; Off by default). The pick is sent with the call; the handler uses it only with `allowVoicePipelinePick`. Off by default. |
 | `avatarVariants` | Optional. Re-frames the portrait for the video model, once per image, then cached. On by default; `false` uses the image as is. |
 | `className` | Optional, for positioning. |
 

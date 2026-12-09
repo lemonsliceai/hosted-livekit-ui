@@ -1,6 +1,7 @@
 // Avoid editing
 
 import { supportsVP9 } from "livekit-client";
+import type { VoicePipeline } from "./voicePipelines";
 
 export type RoomConnection = {
   /** LiveKit token. */
@@ -15,9 +16,13 @@ export type StartCallOptions = {
   /** Fish Audio voice ID selected by the visitor. Omit it to use the suggested voice. */
   voiceId?: string;
   /** LemonSlice avatar model for this call. */
-  model?: "cwm-1-lite" | "cwm-1" | "roleplay";
+  model?: "cwm-1-lite" | "cwm-1" | "roleplay" | "none";
   /** Edited image to use instead of the server's configured image. */
   agentImageUrl?: string;
+  /** Voice pipeline picked in the call setup. Omit for the room's pipeline. */
+  voicePipeline?: VoicePipeline;
+  /** Subtitle language picked in the call setup (BCP 47), or "off". Omit for the room's. */
+  subtitlesTranslateTo?: string;
 };
 
 export type RoomRequest = {
@@ -30,7 +35,7 @@ export type RoomRequest = {
  * DB queries, and sending the LemonSlice request.
  */
 export async function createRoom(
-  { startCallUrl, voiceId, model, agentImageUrl }: RoomRequest & StartCallOptions,
+  { startCallUrl, voiceId, model, agentImageUrl, voicePipeline, subtitlesTranslateTo }: RoomRequest & StartCallOptions,
   signal?: AbortSignal,
 ): Promise<RoomConnection> {
   const response = await fetch(startCallUrl, {
@@ -41,6 +46,8 @@ export async function createRoom(
       ...(voiceId ? { voice_id: voiceId } : {}),
       ...(model ? { model } : {}),
       ...(agentImageUrl ? { agent_image_url: agentImageUrl } : {}),
+      ...(voicePipeline ? { voice_pipeline: voicePipeline } : {}),
+      ...(subtitlesTranslateTo ? { subtitles_translate_to: subtitlesTranslateTo } : {}),
     }),
     signal,
   });

@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- `voicePipeline` on the room: cascaded (`stt`, `llm`, `tts` models) or realtime (Fish Live 3).
+  Cascaded models (all LiveKit Inference): AssemblyAI Universal 3.6 Pro or STT 3.7 Realtime Agent;
+  Gemma 4 31B; Fish S2.1 Pro or Fish Drama 3.
+  Sent as `agent_overrides.voice_pipeline`.
+- Her language follows the visitor's, including a mid-call switch, on a realtime pipeline or with
+  STT 3.7 Realtime Agent.
+- `subtitles: { translateTo }` on the room: her transcript lines come translated, a sentence at
+  a time as soon as each is ready. Sent as `agent_overrides.subtitles_translate_to`.
+- `"voice"` in `models`: voice only (model `none`). The image shows in a circle. No webhooks yet for these calls.
+- Debug: `voicePipelinePicker` on `<LemonSliceCall>` shows a Debug pill in the corner of the call
+  setup with the pipeline and subtitle language. `createRoomHandler` uses the pick only with
+  `allowVoicePipelinePick: true`.
+
 ## v0.7.0
 
 - With `agentOverrides.ttsModel` set and no room `voiceId`, the setup's Suggested voice no longer

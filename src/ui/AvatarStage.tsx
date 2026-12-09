@@ -27,6 +27,8 @@ export type AvatarStageProps = {
   pending?: boolean;
   /** Seconds left before the call ends. Hidden when null. */
   idleSeconds?: number | null;
+  /** Voice only: the image in a circle instead of the video. */
+  voiceOnly?: boolean;
 };
 
 export function AvatarStage({
@@ -41,6 +43,7 @@ export function AvatarStage({
   suggestions = null,
   idleSeconds = null,
   pending = false,
+  voiceOnly = false,
 }: AvatarStageProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const rigRef = useRef<HTMLDivElement>(null);
@@ -49,14 +52,27 @@ export function AvatarStage({
   const overscan = drift ? DRIFT_OVERSCAN : undefined;
 
   return (
-    <div className="ls-card" data-edge-fade={edgeFade ? "" : undefined}>
-      <div ref={panelRef} className="ls-portrait">
-        <div ref={rigRef} className="ls-rig">
-          <PortraitMedia agentImageUrl={agentImageUrl} avatarTrack={avatarTrack} style={overscan} />
-          {!agentImageUrl && pending && <div className="ls-shimmer" aria-hidden />}
-          {glint && <canvas ref={canvasRef} className="ls-glint" />}
+    <div
+      className="ls-card"
+      data-edge-fade={edgeFade && !voiceOnly ? "" : undefined}
+      data-voice-only={voiceOnly ? "" : undefined}
+    >
+      {voiceOnly ? (
+        <div className="ls-voice">
+          <div className="ls-voice-circle">
+            <AgentImage src={agentImageUrl} className="ls-fill" />
+            {!agentImageUrl && pending && <div className="ls-shimmer" aria-hidden />}
+          </div>
         </div>
-      </div>
+      ) : (
+        <div ref={panelRef} className="ls-portrait">
+          <div ref={rigRef} className="ls-rig">
+            <PortraitMedia agentImageUrl={agentImageUrl} avatarTrack={avatarTrack} style={overscan} />
+            {!agentImageUrl && pending && <div className="ls-shimmer" aria-hidden />}
+            {glint && <canvas ref={canvasRef} className="ls-glint" />}
+          </div>
+        </div>
+      )}
       {calling && <p className="ls-calling">Calling...</p>}
       {idleSeconds != null && idleSeconds > 0 && (
         <p className="ls-idle" role="status" aria-live="polite">
