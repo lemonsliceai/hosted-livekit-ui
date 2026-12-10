@@ -22,7 +22,8 @@ export const VOICE_PIPELINE_TYPES: readonly { type: VoicePipelineType; label: st
 ];
 
 /**
- * The first entry of each list is the default. Cascaded models are LiveKit Inference models.
+ * The first entry of each list is the default. Cascaded models are LiveKit Inference models,
+ * except the Qwen LLMs, which the agent calls through OpenRouter on its own OPENROUTER_API_KEY.
  * AssemblyAI STT 3.7 Realtime Agent detects the visitor's language and follows a switch mid-call;
  * Universal 3.6 Pro (today's default) does not.
  */
@@ -41,7 +42,11 @@ export const VOICE_PIPELINE_MODELS: {
       description: "Detects the language",
     },
   ],
-  llm: [{ id: "google/gemma-4-31b-it", label: "Gemma 4 31B" }],
+  llm: [
+    { id: "google/gemma-4-31b-it", label: "Gemma 4 31B" },
+    { id: "qwen/qwen3.6-flash", label: "Qwen 3.6 Flash", description: "Through OpenRouter" },
+    { id: "qwen/qwen3.8-flash", label: "Qwen 3.8 Flash", description: "Through OpenRouter" },
+  ],
   tts: [
     { id: "fishaudio/s2.1-pro", label: "Fish S2.1 Pro" },
     { id: "fishaudio/drama-3", label: "Fish Drama 3" },

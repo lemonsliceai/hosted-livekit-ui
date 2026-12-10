@@ -3,8 +3,9 @@
 ## Unreleased
 
 - `voicePipeline` on the room: cascaded (`stt`, `llm`, `tts` models) or realtime (Fish Live 3).
-  Cascaded models (all LiveKit Inference): AssemblyAI Universal 3.6 Pro or STT 3.7 Realtime Agent;
-  Gemma 4 31B; Fish S2.1 Pro or Fish Drama 3.
+  Cascaded models: AssemblyAI Universal 3.6 Pro or STT 3.7 Realtime Agent;
+  Gemma 4 31B (Inference), or Qwen 3.6 Flash or Qwen 3.8 Flash (through OpenRouter, on the
+  agent's OPENROUTER_API_KEY); Fish S2.1 Pro or Fish Drama 3.
   Sent as `agent_overrides.voice_pipeline`.
 - Her language follows the visitor's, including a mid-call switch, on a realtime pipeline or with
   STT 3.7 Realtime Agent.

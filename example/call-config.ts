@@ -1,4 +1,4 @@
-import type { AgentOverrides } from "@lemonslice/hosted-call/server";
+import type { AgentOverrides, VoicePipeline } from "@lemonslice/hosted-call/server";
 
 // Update this file to customize the session (including agent image, dialogue prompt, etc)
 
@@ -34,6 +34,29 @@ export const AGENT_OVERRIDES: AgentOverrides = {
   // Cut at 800 characters. Description + suffix is cut at 1,600.
   actionDescriptionSuffix: "",
 };
+
+// Voice pipeline for every call. Models must be from VOICE_PIPELINE_MODELS
+// (exported from "@lemonslice/hosted-call/server"). The Debug picker overrides this when it is on.
+export const VOICE_PIPELINE: VoicePipeline = {
+  type: "cascaded", // speech to text, then LLM, then text to speech
+  stt: { model: "assemblyai/universal-3-6-pro" }, // current default; does not follow the visitor's language
+  // stt: { model: "assemblyai/assemblyai-stt-3-7-realtime-agent" }, // detects the visitor's language
+  llm: { model: "google/gemma-4-31b-it" },
+  // llm: { model: "qwen/qwen3.6-flash" }, // through OpenRouter
+  // llm: { model: "qwen/qwen3.8-flash" }, // through OpenRouter
+  tts: { model: "fishaudio/s2.1-pro" },
+  // tts: { model: "fishaudio/drama-3" },
+};
+
+// Or realtime speech to speech (not with the Roleplay video model, which needs cascaded):
+// export const VOICE_PIPELINE: VoicePipeline = { type: "realtime", model: "fishaudio/live-3" };
+
+// Translate her transcript and action captions into this language. Empty leaves them
+// untranslated. The Debug picker overrides this when it is on. Any BCP 47 tag works; these are
+// the ones the Debug picker offers:
+// "ja", "en", "zh-Hans", "zh-Hant", "ko", "es", "pt", "id", "vi", "th", "ru", "my", "fil"
+export const TRANSLATE_TO = "";
+// export const TRANSLATE_TO = "ja";
 
 // Roleplay only. Suggestions for actions. Empty shows none.
 // { label, chatMessage?, turns?, sticky?, image?, roleplayPrompt? }: `label` is on the pill and

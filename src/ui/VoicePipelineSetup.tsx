@@ -72,7 +72,6 @@ export function VoicePipelineDebug({
       </button>
       {open && (
         <div className="ls-debug-panel" role="group" aria-label="Voice pipeline">
-          <p className="ls-debug-title">Voice pipeline</p>
           <Select
             label="Pipeline"
             value={pipeline.type}
@@ -116,7 +115,6 @@ export function VoicePipelineDebug({
             options={SUBTITLE_OPTIONS}
             onChange={onSubtitleLanguageChange}
           />
-          <p className="ls-debug-note">Applies when the call starts.</p>
         </div>
       )}
     </div>

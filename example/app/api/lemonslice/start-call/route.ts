@@ -1,5 +1,12 @@
 import { createRoomHandler } from "@lemonslice/hosted-call/server";
-import { AGENT_IMAGE_URL, AGENT_OVERRIDES, CHARACTER_PROMPT, VOICE_ID } from "../../../../call-config";
+import {
+  AGENT_IMAGE_URL,
+  AGENT_OVERRIDES,
+  CHARACTER_PROMPT,
+  TRANSLATE_TO,
+  VOICE_ID,
+  VOICE_PIPELINE,
+} from "../../../../call-config";
 
 // Demo stand-in for your backend.
 //
@@ -8,7 +15,14 @@ import { AGENT_IMAGE_URL, AGENT_OVERRIDES, CHARACTER_PROMPT, VOICE_ID } from "..
 const handler = createRoomHandler({
   apiKey: process.env.LEMONSLICE_API_KEY ?? "",
   lemonSliceUrl: process.env.LEMONSLICE_API_URL ?? "https://lemonslice.com/api/liveai/rooms",
-  room: { prompt: CHARACTER_PROMPT, voiceId: VOICE_ID, agentImageUrl: AGENT_IMAGE_URL, agentOverrides: AGENT_OVERRIDES },
+  room: {
+    prompt: CHARACTER_PROMPT,
+    voiceId: VOICE_ID,
+    agentImageUrl: AGENT_IMAGE_URL,
+    agentOverrides: AGENT_OVERRIDES,
+    voicePipeline: VOICE_PIPELINE,
+    subtitles: { translateTo: TRANSLATE_TO },
+  },
   webhookUrl: process.env.WEBHOOK_URL,
   livekitAgentNameOverride: process.env.LEMONSLICE_LIVEKIT_AGENT_NAME,
   // Debug: accept the call setup's voice pipeline pick. Same switch as the picker on the page.

@@ -1092,18 +1092,6 @@
   animation: ls-menu-in 120ms ease-out;
 }
 
-.lemonslice-call .ls-debug-title,
-.lemonslice-call .ls-debug-note {
-  margin: 0;
-  font: 500 11px/16px ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: 0.02em;
-  opacity: 0.5;
-}
-
-.lemonslice-call .ls-debug-title {
-  text-transform: uppercase;
-}
-
 /* Voice only: the image in a circle. */
 .lemonslice-call .ls-card[data-voice-only] {
   background: transparent;
