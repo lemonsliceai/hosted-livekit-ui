@@ -36,7 +36,8 @@ export const AGENT_OVERRIDES: AgentOverrides = {
 };
 
 // Voice pipeline for every call. Models must be from VOICE_PIPELINE_MODELS
-// (exported from "@lemonslice/hosted-call/server"). The Debug picker overrides this when it is on.
+// (exported from "@lemonslice/hosted-call/server"). With the Debug picker on, the picker starts
+// on this and sends whatever it shows.
 export const VOICE_PIPELINE: VoicePipeline = {
   type: "cascaded", // speech to text, then LLM, then text to speech
   stt: { model: "assemblyai/universal-3-6-pro" }, // current default; does not follow the visitor's language
@@ -52,7 +53,7 @@ export const VOICE_PIPELINE: VoicePipeline = {
 // export const VOICE_PIPELINE: VoicePipeline = { type: "realtime", model: "fishaudio/live-3" };
 
 // Translate her transcript and action captions into this language. Empty leaves them
-// untranslated. The Debug picker overrides this when it is on. Any BCP 47 tag works; these are
+// untranslated. With the Debug picker on, the picker starts on this. Any BCP 47 tag works; these are
 // the ones the Debug picker offers:
 // "ja", "en", "zh-Hans", "zh-Hant", "ko", "es", "pt", "id", "vi", "th", "ru", "my", "fil"
 export const TRANSLATE_TO = "";

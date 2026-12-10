@@ -229,7 +229,9 @@ always used, since the picker only lists Fish voices.
 
 To pick the pipeline from a debug menu while testing, set `voicePipelinePicker` on
 `<LemonSliceCall>` and `allowVoicePipelinePick: true` on `createRoomHandler`. The pick then
-replaces the room's `voicePipeline`. Without `allowVoicePipelinePick`, a pipeline sent from the
+replaces the room's `voicePipeline`, so start the menu on the room's values with
+`voicePipelinePickerStart={{ voicePipeline, translateTo }}`; otherwise it starts on the default
+pipeline with translation off, and sends that. Without `allowVoicePipelinePick`, a pipeline sent from the
 browser is ignored, and one that is not a listed combination is refused with a 400.
 
 ### Webhook events
@@ -368,6 +370,7 @@ If the room request fails, the component shows **Try again** and calls `onEnded`
 | `captions` | Shows what the visitor is saying on the video while the transcript is closed. On by default. |
 | `suggestions` | Optional. Roleplay only. Pills on the video once it is live; omit for none. A string, or `{ label, chatMessage?, turns?, sticky?, image?, roleplayPrompt? }`: `chatMessage` is sent as the visitor's line in place of the label, for a longer description than fits a pill; `turns` hides the pill after that many visitor messages (omit to keep it); `sticky` keeps an action pill after a tap so it can be tapped again (by default it leaves); `image` makes it a scene change ending on that public `https://` image, which then stays as the reference; `roleplayPrompt` replaces the default scene clip prompt. The pill for the current image is hidden, and all pills are disabled while an action is in flight. |
 | `voicePipelinePicker` | Optional. Debug. Shows a **Debug** pill in the top-left corner of the call setup that opens a voice pipeline menu: cascaded (STT, LLM, TTS) or realtime (speech to speech), and each model, plus Translate transcript (Off or a language; Off by default). The pick is sent with the call; the handler uses it only with `allowVoicePipelinePick`. Off by default. |
+| `voicePipelinePickerStart` | Optional. Debug. What the debug menu starts on: `{ voicePipeline?, translateTo? }`, usually the room's `voicePipeline` and `subtitles.translateTo`, so an untouched menu sends those. Defaults to the default pipeline with translation off. |
 | `avatarVariants` | Optional. Re-frames the portrait for the video model, once per image, then cached. On by default; `false` uses the image as is. |
 | `className` | Optional, for positioning. |
 

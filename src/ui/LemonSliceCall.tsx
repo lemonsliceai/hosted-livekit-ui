@@ -77,6 +77,12 @@ export type LemonSliceCallProps = {
    * Off by default, and nothing is sent: the call runs on the default pipeline.
    */
   voicePipelinePicker?: boolean;
+  /**
+   * Debug: what the debug menu starts on, usually the same values the room handler is given
+   * (`voicePipeline`, `subtitles.translateTo`), so an untouched menu sends those. Defaults to
+   * the default pipeline with translation off.
+   */
+  voicePipelinePickerStart?: { voicePipeline?: VoicePipeline; translateTo?: string };
   /** Called whenever the call ends */
   onEnded?: () => void;
   /**
@@ -103,6 +109,7 @@ export function LemonSliceCall({
   onEnded,
   avatarVariants = true,
   voicePipelinePicker = false,
+  voicePipelinePickerStart,
   className,
 }: LemonSliceCallProps) {
   const variantsOn = Boolean(avatarVariants && agentImageUrl);
@@ -114,9 +121,11 @@ export function LemonSliceCall({
   const [started, setStarted] = useState(false);
   const [startRequested, setStartRequested] = useState(false);
   const [pickedVoiceId, setPickedVoiceId] = useState("");
-  const [voicePipeline, setVoicePipeline] = useState<VoicePipeline>(DEFAULT_VOICE_PIPELINE);
+  const [voicePipeline, setVoicePipeline] = useState<VoicePipeline>(
+    voicePipelinePickerStart?.voicePipeline ?? DEFAULT_VOICE_PIPELINE,
+  );
   // Debug menu: "off", or the BCP 47 tag her transcript is translated into.
-  const [subtitleLanguage, setSubtitleLanguage] = useState("off");
+  const [subtitleLanguage, setSubtitleLanguage] = useState(voicePipelinePickerStart?.translateTo || "off");
   const [prepareAttempt, setPrepareAttempt] = useState(0);
   const [prepareError, setPrepareError] = useState<string | null>(null);
   const modelOptions = resolveVideoModels(models);

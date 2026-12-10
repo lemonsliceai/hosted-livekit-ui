@@ -9,12 +9,13 @@
   Sent as `agent_overrides.voice_pipeline`.
 - Her language follows the visitor's, including a mid-call switch, on a realtime pipeline or with
   STT 3.7 Realtime Agent.
-- `subtitles: { translateTo }` on the room: her transcript lines come translated, a sentence at
-  a time as soon as each is ready. Sent as `agent_overrides.subtitles_translate_to`.
+- `subtitles: { translateTo }` on the room: her transcript lines and action captions come
+  translated, each reply as soon as it is written. Sent as `agent_overrides.subtitles_translate_to`.
 - `"voice"` in `models`: voice only (model `none`). The image shows in a circle. No webhooks yet for these calls.
 - Debug: `voicePipelinePicker` on `<LemonSliceCall>` shows a Debug pill in the corner of the call
   setup with the pipeline and subtitle language. `createRoomHandler` uses the pick only with
-  `allowVoicePipelinePick: true`.
+  `allowVoicePipelinePick: true`. `voicePipelinePickerStart` sets what the menu starts on, e.g. the
+  room's own pipeline and language.
 
 ## v0.7.0
 
