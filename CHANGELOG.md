@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `agentOverrides` forwards every field, not only the ones this package names, so a new backend
+  override needs no release here. The name goes from camelCase to snake_case, a string, number or
+  boolean goes as it is, and a list or object goes as JSON. The named fields are sent as before.
+- `agentOverrides.type`: a session type, e.g. `"anime"`. The backend can keep its own prompts per
+  type. Omit for the default.
+
 ## v0.7.0
 
 - With `agentOverrides.ttsModel` set and no room `voiceId`, the setup's Suggested voice no longer
