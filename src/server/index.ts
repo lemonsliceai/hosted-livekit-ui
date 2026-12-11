@@ -53,6 +53,17 @@ export type AvatarConfig = {
 
 const MAX_OVERRIDE_LENGTH = 40000;
 
+// Named fields the backend reads as text, by the name they are sent under. Another kind of value
+// would be ignored there without a word, so it is refused here.
+const TEXT_OVERRIDES = new Set([
+  "action_detector_prompt",
+  "director_prompt",
+  "action_description_suffix",
+  "lora",
+  "tts_model",
+  "type",
+]);
+
 function agentOverridesBody(
   overrides: AgentOverrides | undefined,
 ): { agent_overrides: Record<string, string | number | boolean> } | { error: string } | undefined {
@@ -61,6 +72,12 @@ function agentOverridesBody(
   for (const [field, value] of Object.entries(overrides)) {
     if (value == null) continue;
     const wire = field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+    if (TEXT_OVERRIDES.has(wire) && typeof value !== "string") {
+      return { error: `agentOverrides.${field} must be a string` };
+    }
+    if (wire === "redirects" && !Array.isArray(value)) {
+      return { error: "agentOverrides.redirects must be a list" };
+    }
     let sent: string | number | boolean;
     if (typeof value === "string") {
       if (!value.trim()) continue;
@@ -69,7 +86,11 @@ function agentOverridesBody(
       sent = value;
     } else if (typeof value === "object") {
       if (Array.isArray(value) && value.length === 0) continue;
-      sent = JSON.stringify(value); // LemonSlice forwards scalars only
+      try {
+        sent = JSON.stringify(value); // LemonSlice forwards scalars only
+      } catch {
+        return { error: `agentOverrides.${field} cannot be written as JSON` };
+      }
     } else {
       return { error: `agentOverrides.${field} must be a string, a number, a boolean, a list or an object` };
     }
@@ -170,7 +191,9 @@ export function createRoomHandler({
 
     // With a ttsModel the room's voiceId is that provider's; the picker only offers Fish voices, so the
     // pick is ignored, and Suggested names no matched Fish voice either: the call would not use it.
-    const providerVoice = Boolean(config.agentOverrides?.ttsModel?.trim());
+    // Either spelling: a field already in snake_case is forwarded as it is.
+    const ttsModel = config.agentOverrides?.ttsModel ?? config.agentOverrides?.tts_model;
+    const providerVoice = typeof ttsModel === "string" && Boolean(ttsModel.trim());
 
     if (request.method === "GET") {
       if (configuredVoiceId || providerVoice) return Response.json({ voice_id: configuredVoiceId });
