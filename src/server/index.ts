@@ -11,9 +11,15 @@ export {
 } from "../core/voicePipelines";
 
 /**
- * Early-access prompt overrides. Only read for models LemonSlice has enabled on
- * your account; ask us for the guide before setting these. Each field is optional
- * and capped at 40,000 characters. Omit one to keep its default.
+ * Early-access overrides. Only read for models LemonSlice has enabled on your account; ask us
+ * for the guide before setting these. Each field is optional. Omit one, or leave a string
+ * empty, to keep its default.
+ *
+ * Every field is forwarded to LemonSlice, the named ones below and any other: the name goes
+ * from camelCase to snake_case (`directorPrompt` is sent as `director_prompt`), a string, number
+ * or boolean goes as it is, and a list or object goes as JSON. Each value is capped at 40,000
+ * characters. The backend ignores a field it does not read, so check the spelling of one that
+ * seems to have no effect.
  */
 export type AgentOverrides = {
   actionDetectorPrompt?: string;
@@ -26,8 +32,15 @@ export type AgentOverrides = {
    * The room's `voiceId` is then one of that provider's voice ids.
    */
   ttsModel?: string;
-  /** Agent-specific action rules, forwarded as JSON. */
+  /**
+   * Session type, e.g. "anime". The backend can keep its own prompts per type and uses them for
+   * the call. Omit for the default; a type the backend does not know also gets the default.
+   */
+  type?: string;
+  /** Agent-specific action rules. */
   redirects?: Record<string, unknown>[];
+  /** Any other override the backend reads. */
+  [field: string]: unknown;
 };
 
 export type AvatarConfig = {
@@ -63,36 +76,58 @@ export type AvatarConfig = {
 
 const MAX_OVERRIDE_LENGTH = 40000;
 
-const OVERRIDE_FIELDS = [
-  ["actionDetectorPrompt", "action_detector_prompt"],
-  ["directorPrompt", "director_prompt"],
-  ["actionDescriptionSuffix", "action_description_suffix"],
-  ["lora", "lora"],
-  ["ttsModel", "tts_model"],
-] as const;
+// Named fields the backend reads as text, by the name they are sent under. Another kind of value
+// would be ignored there without a word, so it is refused here.
+const TEXT_OVERRIDES = new Set([
+  "action_detector_prompt",
+  "director_prompt",
+  "action_description_suffix",
+  "lora",
+  "tts_model",
+  "type",
+]);
 
 function agentOverridesBody(
   overrides: AgentOverrides | undefined,
-): { agent_overrides: Record<string, string | number> } | { error: string } | undefined {
+): { agent_overrides: Record<string, string | number | boolean> } | { error: string } | undefined {
   if (!overrides) return undefined;
-  const body: Record<string, string | number> = {};
-  for (const [field, wire] of OVERRIDE_FIELDS) {
-    const value = overrides[field];
+  const body: Record<string, string | number | boolean> = {};
+  for (const [field, value] of Object.entries(overrides)) {
     if (value == null) continue;
-    if (typeof value !== "string") return { error: `agentOverrides.${field} must be a string` };
-    if (value.length > MAX_OVERRIDE_LENGTH) {
+    const wire = field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+    if (TEXT_OVERRIDES.has(wire) && typeof value !== "string") {
+      return { error: `agentOverrides.${field} must be a string` };
+    }
+    if (wire === "redirects" && !Array.isArray(value)) {
+      return { error: "agentOverrides.redirects must be a list" };
+    }
+    let sent: string | number | boolean;
+    if (typeof value === "string") {
+      if (!value.trim()) continue;
+      sent = value;
+    } else if (typeof value === "number" || typeof value === "boolean") {
+      sent = value;
+    } else if (typeof value === "object") {
+      if (Array.isArray(value) && value.length === 0) continue;
+      let json: string | undefined;
+      try {
+        json = JSON.stringify(value); // LemonSlice forwards scalars only
+      } catch {
+        json = undefined;
+      }
+      // Also undefined, without a throw, when the value's toJSON returns nothing.
+      if (typeof json !== "string") return { error: `agentOverrides.${field} cannot be written as JSON` };
+      sent = json;
+    } else {
+      return { error: `agentOverrides.${field} must be a string, a number, a boolean, a list or an object` };
+    }
+    if (typeof sent === "string" && sent.length > MAX_OVERRIDE_LENGTH) {
       return { error: `agentOverrides.${field} must be at most ${MAX_OVERRIDE_LENGTH} characters` };
     }
-    if (value.trim()) body[wire] = value;
+    body[wire] = sent;
   }
   if (typeof body.tts_model === "string" && !/^[^/\s]+\/[^/\s]+$/.test(body.tts_model)) {
     return { error: 'agentOverrides.ttsModel must be "provider/model", e.g. "elevenlabs/eleven_v4_turbo"' };
-  }
-  if (overrides.loraScale != null) body.lora_scale = overrides.loraScale;
-  if (Array.isArray(overrides.redirects) && overrides.redirects.length > 0) {
-    const json = JSON.stringify(overrides.redirects); // LemonSlice forwards scalars only
-    if (json.length > MAX_OVERRIDE_LENGTH) return { error: `agentOverrides.redirects must be at most ${MAX_OVERRIDE_LENGTH} characters as JSON` };
-    body.redirects = json;
   }
   return Object.keys(body).length > 0 ? { agent_overrides: body } : undefined;
 }
@@ -193,7 +228,9 @@ export function createRoomHandler({
 
     // With a ttsModel the room's voiceId is that provider's; the picker only offers Fish voices, so the
     // pick is ignored, and Suggested names no matched Fish voice either: the call would not use it.
-    const providerVoice = Boolean(config.agentOverrides?.ttsModel?.trim());
+    // Either spelling: a field already in snake_case is forwarded as it is.
+    const ttsModel = config.agentOverrides?.ttsModel ?? config.agentOverrides?.tts_model;
+    const providerVoice = typeof ttsModel === "string" && Boolean(ttsModel.trim());
 
     if (request.method === "GET") {
       if (configuredVoiceId || providerVoice) return Response.json({ voice_id: configuredVoiceId });
