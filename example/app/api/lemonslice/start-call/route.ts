@@ -1,13 +1,5 @@
 import { createRoomHandler } from "@lemonslice/hosted-call/server";
-import {
-  AGENT_IMAGE_URL,
-  AGENT_OVERRIDES,
-  CHARACTER_PROMPT,
-  REPLY_LANGUAGE,
-  TRANSLATE_TO,
-  VOICE_ID,
-  VOICE_PIPELINE,
-} from "../../../../call-config";
+import { AGENT_IMAGE_URL, AGENT_OVERRIDES, CHARACTER_PROMPT, VOICE_ID } from "../../../../call-config";
 
 // Demo stand-in for your backend.
 //
@@ -21,9 +13,6 @@ const handler = createRoomHandler({
     voiceId: VOICE_ID,
     agentImageUrl: AGENT_IMAGE_URL,
     agentOverrides: AGENT_OVERRIDES,
-    voicePipeline: VOICE_PIPELINE,
-    subtitles: { translateTo: TRANSLATE_TO },
-    replyLanguage: REPLY_LANGUAGE,
   },
   webhookUrl: process.env.WEBHOOK_URL,
   livekitAgentNameOverride: process.env.LEMONSLICE_LIVEKIT_AGENT_NAME,

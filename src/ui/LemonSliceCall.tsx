@@ -78,11 +78,15 @@ export type LemonSliceCallProps = {
    */
   voicePipelinePicker?: boolean;
   /**
-   * Debug: what the debug menu starts on, usually the same values the room handler is given
-   * (`voicePipeline`, `subtitles.translateTo`, `replyLanguage`), so an untouched menu sends
-   * those. Defaults to the default pipeline, translation off and reply language auto.
+   * Debug: what the debug menu starts on, usually the same values as the room's `agentOverrides`
+   * (`voicePipeline`, `replyLanguage`, `subtitlesTranslateTo`), so an untouched menu sends those.
+   * Defaults to the default pipeline, reply language auto and translation off.
    */
-  voicePipelinePickerStart?: { voicePipeline?: VoicePipeline; translateTo?: string; replyLanguage?: string };
+  voicePipelinePickerStart?: {
+    voicePipeline?: VoicePipeline;
+    replyLanguage?: string;
+    subtitlesTranslateTo?: string;
+  };
   /** Called whenever the call ends */
   onEnded?: () => void;
   /**
@@ -125,7 +129,7 @@ export function LemonSliceCall({
     voicePipelinePickerStart?.voicePipeline ?? DEFAULT_VOICE_PIPELINE,
   );
   // Debug menu: "off", or the BCP 47 tag her transcript is translated into.
-  const [subtitleLanguage, setSubtitleLanguage] = useState(voicePipelinePickerStart?.translateTo || "off");
+  const [subtitleLanguage, setSubtitleLanguage] = useState(voicePipelinePickerStart?.subtitlesTranslateTo || "off");
   // Debug menu: "auto", or the BCP 47 tag she always replies in.
   const [replyLanguage, setReplyLanguage] = useState(voicePipelinePickerStart?.replyLanguage || "auto");
   const [prepareAttempt, setPrepareAttempt] = useState(0);

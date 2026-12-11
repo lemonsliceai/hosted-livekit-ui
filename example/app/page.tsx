@@ -2,7 +2,7 @@
 
 import { LemonSliceCall } from "@lemonslice/hosted-call";
 import { useState } from "react";
-import { AGENT_IMAGE_URL, REPLY_LANGUAGE, SUGGESTIONS, TRANSLATE_TO, VOICE_PIPELINE } from "../call-config";
+import { AGENT_IMAGE_URL, AGENT_OVERRIDES, SUGGESTIONS } from "../call-config";
 
 export default function Home() {
   const [open, setOpen] = useState(false);
@@ -34,11 +34,7 @@ export default function Home() {
             // route accept the pick. Set NEXT_PUBLIC_VOICE_PIPELINE_PICKER=1 in .env.local.
             voicePipelinePicker={process.env.NEXT_PUBLIC_VOICE_PIPELINE_PICKER === "1"}
             // The debug menu starts on call-config.ts's pipeline and languages.
-            voicePipelinePickerStart={{
-              voicePipeline: VOICE_PIPELINE,
-              translateTo: TRANSLATE_TO,
-              replyLanguage: REPLY_LANGUAGE,
-            }}
+            voicePipelinePickerStart={AGENT_OVERRIDES}
           />
           <button type="button" className="close" onClick={() => setOpen(false)} aria-label="Close">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="20" height="20" aria-hidden>

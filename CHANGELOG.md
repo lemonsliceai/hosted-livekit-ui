@@ -2,19 +2,21 @@
 
 ## Unreleased
 
-- `voicePipeline` on the room: cascaded (`stt`, `llm`, `tts` models) or realtime (Fish Live 3).
+- `agentOverrides.voicePipeline`: cascaded (`stt`, `llm`, `tts` models) or realtime (Fish Live 3).
   Cascaded models: AssemblyAI STT 3.7 Realtime Agent or Deepgram Flux Multilingual; Gemma 4 31B (Inference), or Qwen 3.6 Flash
   or Qwen 3.8 Flash (through OpenRouter, on the agent's OPENROUTER_API_KEY); Fish Drama 3 or Fish
   S2.1 Pro.
   Sent as `agent_overrides.voice_pipeline`.
 - The default pipeline is now STT 3.7 Realtime Agent, Gemma 4 31B and Fish Drama 3 (was
   Universal 3.6 Pro and Fish S2.1 Pro). Drama 3 falls back to S2.1 Pro.
-- Her language follows the visitor's, including a mid-call switch.
-- `subtitles: { translateTo }` on the room: her transcript lines and action captions come
+- The agent's language follows the visitor's, including a mid-call switch.
+- `agentOverrides.subtitlesTranslateTo`: the agent's transcript lines and action captions come
   translated, each reply as soon as it is written. Sent as `agent_overrides.subtitles_translate_to`.
-- `replyLanguage` on the room: a language tag she always replies in, whatever the visitor speaks,
-  or `"auto"` (default) to reply in the visitor's language. Separate from `subtitles`. Sent as
+- `agentOverrides.replyLanguage`: a language tag the agent always replies in, whatever the visitor speaks,
+  or `"auto"` (default) to reply in the visitor's language. Separate from `subtitlesTranslateTo`. Sent as
   `agent_overrides.reply_language`.
+- Removed `agentOverrides.ttsModel`: `agentOverrides.voicePipeline.tts` picks the voice engine. The visitor's
+  voice pick is always used again.
 - `"voice"` in `models`: voice only (model `none`). The image shows in a circle. No webhooks yet for these calls.
 - Debug: `voicePipelinePicker` on `<LemonSliceCall>` shows a Debug pill in the corner of the call
   setup with the pipeline and subtitle language. `createRoomHandler` uses the pick only with

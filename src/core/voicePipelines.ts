@@ -93,6 +93,30 @@ const listed = (stage: keyof typeof VOICE_PIPELINE_MODELS, id: unknown): id is s
 const modelOf = (stage: unknown): unknown =>
   stage && typeof stage === "object" ? (stage as { model?: unknown }).model : undefined;
 
+/** What is wrong with a pipeline `parseVoicePipeline` refused, naming the bad value and the choices. */
+export function voicePipelineProblem(value: unknown): string {
+  if (!value || typeof value !== "object") {
+    return 'must be an object, e.g. { type: "cascaded", stt: { model }, llm: { model }, tts: { model } }';
+  }
+  const raw = value as Record<string, unknown>;
+  const check = (stage: keyof typeof VOICE_PIPELINE_MODELS, field: string, id: unknown) => {
+    if (listed(stage, id)) return null;
+    const choices = VOICE_PIPELINE_MODELS[stage].map((model) => `"${model.id}"`).join(", ");
+    const got = id === undefined ? "is missing" : `${JSON.stringify(id)} is not supported`;
+    return `${field} ${got}. Choose one of: ${choices}`;
+  };
+  if (raw.type === "realtime") return check("realtime", "model", raw.model) ?? "is not supported";
+  if (raw.type === "cascaded") {
+    return (
+      check("stt", "stt.model", modelOf(raw.stt)) ??
+      check("llm", "llm.model", modelOf(raw.llm)) ??
+      check("tts", "tts.model", modelOf(raw.tts)) ??
+      "is not supported"
+    );
+  }
+  return `type must be "cascaded" or "realtime", not ${JSON.stringify(raw.type)}`;
+}
+
 /** A pipeline from untrusted input, or null when it is not one of the listed combinations. */
 export function parseVoicePipeline(value: unknown): VoicePipeline | null {
   if (!value || typeof value !== "object") return null;
