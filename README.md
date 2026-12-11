@@ -214,7 +214,7 @@ room: async (request) => {
 | `voiceId` | Optional. Voice ID: Fish Audio by default, or the provider named by `agentOverrides.ttsModel`. Leave it out to have LemonSlice pick a Fish voice that fits the image. |
 | `agentImageUrl` | Public `https://` image of the avatar. |
 | `webhookUrl` | Optional. Overrides the handler's `webhookUrl` for this visitor. |
-| `agentOverrides` | Optional. Roleplay only: `actionDetectorPrompt`, `directorPrompt`, and `actionDescriptionSuffix`, each up to 40,000 characters; an empty string keeps the backend's default. Any model: `ttsModel` ("provider/model", e.g. `elevenlabs/eleven_v4_turbo`; omit for Fish). `voiceId` is then one of that provider's voices; a voice the provider does not know fails on the first line and ends the call, the same as a wrong Fish voice. |
+| `agentOverrides` | Optional. Roleplay only: `actionDetectorPrompt`, `directorPrompt`, and `actionDescriptionSuffix`, each up to 40,000 characters; an empty string keeps the backend's default. Any model: `ttsModel` ("provider/model", e.g. `elevenlabs/eleven_v4_turbo`; omit for Fish). `voiceId` is then one of that provider's voices; a voice the provider does not know fails on the first line and ends the call, the same as a wrong Fish voice. Any other field is forwarded too, its name turned from camelCase to snake_case, so a new backend override needs no update here. |
 
 Pass the avatar's voice to `<LemonSliceCall>` as `voiceId`, the same value as `voiceId` here.
 **Suggested** is that voice, and it is sent when the call starts. Without the prop, the call
