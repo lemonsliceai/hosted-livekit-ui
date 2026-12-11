@@ -19,9 +19,11 @@ const TYPE_OPTIONS: SelectOption<VoicePipelineType>[] = VOICE_PIPELINE_TYPES.map
 const options = (models: readonly VoicePipelineModel[]): SelectOption<string>[] =>
   models.map(({ id, label, description }) => ({ value: id, label, ...(description ? { description } : {}) }));
 
-const SUBTITLE_OPTIONS: SelectOption<string>[] = [
-  { value: "off", label: "Off" },
-  ...SUBTITLE_LANGUAGES.map(({ tag, label }) => ({ value: tag, label, description: tag })),
+const LANGUAGE_OPTIONS = SUBTITLE_LANGUAGES.map(({ tag, label }) => ({ value: tag, label, description: tag }));
+const SUBTITLE_OPTIONS: SelectOption<string>[] = [{ value: "off", label: "Off" }, ...LANGUAGE_OPTIONS];
+const REPLY_LANGUAGE_OPTIONS: SelectOption<string>[] = [
+  { value: "auto", label: "Auto-detect", description: "Replies in the visitor's language" },
+  ...LANGUAGE_OPTIONS,
 ];
 
 const typeLabel = (type: VoicePipelineType) => VOICE_PIPELINE_TYPES.find((entry) => entry.type === type)?.label ?? type;
@@ -32,12 +34,17 @@ export function VoicePipelineDebug({
   onChange,
   subtitleLanguage,
   onSubtitleLanguageChange,
+  replyLanguage,
+  onReplyLanguageChange,
 }: {
   pipeline: VoicePipeline;
   onChange: (pipeline: VoicePipeline) => void;
   /** "off", or a BCP 47 tag. */
   subtitleLanguage: string;
   onSubtitleLanguageChange: (tag: string) => void;
+  /** "auto", or a BCP 47 tag. */
+  replyLanguage: string;
+  onReplyLanguageChange: (tag: string) => void;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -109,6 +116,12 @@ export function VoicePipelineDebug({
               />
             </>
           )}
+          <Select
+            label="Reply language"
+            value={replyLanguage}
+            options={REPLY_LANGUAGE_OPTIONS}
+            onChange={onReplyLanguageChange}
+          />
           <Select
             label="Translate transcript"
             value={subtitleLanguage}

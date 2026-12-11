@@ -51,10 +51,14 @@ export type AvatarConfig = {
   voicePipeline?: VoicePipeline;
   /**
    * Translate her transcript lines into `translateTo`, a BCP 47 tag such as "ja" or "zh-Hans".
-   * Omit to leave them untranslated. A pick in the debug menu (`allowVoicePipelinePick`) wins. Her language follows the visitor's on a multilingual
-   * pipeline (realtime, or STT 3.7 Realtime Agent).
+   * Omit to leave them untranslated. A pick in the debug menu (`allowVoicePipelinePick`) wins.
    */
   subtitles?: { translateTo?: string };
+  /**
+   * The language she always replies in, a BCP 47 tag such as "ja" or "zh-Hans", whatever the
+   * visitor speaks. "auto" or omitted: she replies in the visitor's language. A pick in the debug menu (`allowVoicePipelinePick`) wins.
+   */
+  replyLanguage?: string;
 };
 
 const MAX_OVERRIDE_LENGTH = 40000;
@@ -162,6 +166,7 @@ export function createRoomHandler({
       agent_image_url?: unknown;
       voice_pipeline?: unknown;
       subtitles_translate_to?: unknown;
+      reply_language?: unknown;
     };
     const supportsVp9 = browser?.supports_vp9 === true;
     const requestedVoiceId =
@@ -211,19 +216,29 @@ export function createRoomHandler({
     if (pipeline && "error" in pipeline) {
       return Response.json({ error: pipeline.error }, { status: 400 });
     }
-    const subtitles = subtitleLanguageFor(
+    const subtitles = languageFor(
       allowVoicePipelinePick ? browser?.subtitles_translate_to : undefined,
       config.subtitles?.translateTo,
+      ["subtitles_translate_to", "room subtitles.translateTo", "off"],
     );
     if (subtitles && "error" in subtitles) {
       return Response.json({ error: subtitles.error }, { status: 400 });
     }
+    const replyLanguage = languageFor(
+      allowVoicePipelinePick ? browser?.reply_language : undefined,
+      config.replyLanguage,
+      ["reply_language", "room replyLanguage", "auto"],
+    );
+    if (replyLanguage && "error" in replyLanguage) {
+      return Response.json({ error: replyLanguage.error }, { status: 400 });
+    }
     // LemonSlice forwards only plain values in agent_overrides to the agent, so the new fields
-    // ride there: the pipeline as JSON, the subtitle language as a tag.
+    // ride there: the pipeline as JSON, the languages as tags.
     const agentOverrides = {
       ...overrides?.agent_overrides,
       ...(pipeline ? { voice_pipeline: JSON.stringify(pipeline.pipeline) } : {}),
       ...(subtitles?.tag ? { subtitles_translate_to: subtitles.tag } : {}),
+      ...(replyLanguage?.tag ? { reply_language: replyLanguage.tag } : {}),
     };
 
     let upstream: Response;
@@ -275,17 +290,18 @@ function voicePipelineFor(
   return undefined;
 }
 
-/** The browser's pick when it may choose ("off" turns them off), else the room's. */
-function subtitleLanguageFor(
+/** A language: the browser's pick when it may choose, else the room's. `none` ("off" or "auto") means no tag. */
+function languageFor(
   picked: unknown,
   configured: string | undefined,
+  [pickedName, configuredName, none]: [string, string, string],
 ): { tag: string | null } | { error: string } | undefined {
-  if (picked === "off") return { tag: null };
+  if (picked === none) return { tag: null };
   for (const [value, name] of [
-    [picked, "subtitles_translate_to"],
-    [configured, "room subtitles.translateTo"],
+    [picked, pickedName],
+    [configured, configuredName],
   ] as const) {
-    if (value == null || value === "") continue;
+    if (value == null || value === "" || value === none) continue;
     const tag = parseLanguageTag(value);
     if (!tag) return { error: `${name} must be a BCP 47 language tag, e.g. "ja" or "zh-Hans"` };
     return { tag };

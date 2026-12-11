@@ -3,19 +3,23 @@
 ## Unreleased
 
 - `voicePipeline` on the room: cascaded (`stt`, `llm`, `tts` models) or realtime (Fish Live 3).
-  Cascaded models: AssemblyAI Universal 3.6 Pro or STT 3.7 Realtime Agent;
-  Gemma 4 31B (Inference), or Qwen 3.6 Flash or Qwen 3.8 Flash (through OpenRouter, on the
-  agent's OPENROUTER_API_KEY); Fish S2.1 Pro or Fish Drama 3.
+  Cascaded models: AssemblyAI STT 3.7 Realtime Agent or Deepgram Flux Multilingual; Gemma 4 31B (Inference), or Qwen 3.6 Flash
+  or Qwen 3.8 Flash (through OpenRouter, on the agent's OPENROUTER_API_KEY); Fish Drama 3 or Fish
+  S2.1 Pro.
   Sent as `agent_overrides.voice_pipeline`.
-- Her language follows the visitor's, including a mid-call switch, on a realtime pipeline or with
-  STT 3.7 Realtime Agent.
+- The default pipeline is now STT 3.7 Realtime Agent, Gemma 4 31B and Fish Drama 3 (was
+  Universal 3.6 Pro and Fish S2.1 Pro). Drama 3 falls back to S2.1 Pro.
+- Her language follows the visitor's, including a mid-call switch.
 - `subtitles: { translateTo }` on the room: her transcript lines and action captions come
   translated, each reply as soon as it is written. Sent as `agent_overrides.subtitles_translate_to`.
+- `replyLanguage` on the room: a language tag she always replies in, whatever the visitor speaks,
+  or `"auto"` (default) to reply in the visitor's language. Separate from `subtitles`. Sent as
+  `agent_overrides.reply_language`.
 - `"voice"` in `models`: voice only (model `none`). The image shows in a circle. No webhooks yet for these calls.
 - Debug: `voicePipelinePicker` on `<LemonSliceCall>` shows a Debug pill in the corner of the call
   setup with the pipeline and subtitle language. `createRoomHandler` uses the pick only with
   `allowVoicePipelinePick: true`. `voicePipelinePickerStart` sets what the menu starts on, e.g. the
-  room's own pipeline and language.
+  room's own pipeline and languages. The menu also picks the reply language.
 
 ## v0.7.0
 

@@ -79,10 +79,10 @@ export type LemonSliceCallProps = {
   voicePipelinePicker?: boolean;
   /**
    * Debug: what the debug menu starts on, usually the same values the room handler is given
-   * (`voicePipeline`, `subtitles.translateTo`), so an untouched menu sends those. Defaults to
-   * the default pipeline with translation off.
+   * (`voicePipeline`, `subtitles.translateTo`, `replyLanguage`), so an untouched menu sends
+   * those. Defaults to the default pipeline, translation off and reply language auto.
    */
-  voicePipelinePickerStart?: { voicePipeline?: VoicePipeline; translateTo?: string };
+  voicePipelinePickerStart?: { voicePipeline?: VoicePipeline; translateTo?: string; replyLanguage?: string };
   /** Called whenever the call ends */
   onEnded?: () => void;
   /**
@@ -126,6 +126,8 @@ export function LemonSliceCall({
   );
   // Debug menu: "off", or the BCP 47 tag her transcript is translated into.
   const [subtitleLanguage, setSubtitleLanguage] = useState(voicePipelinePickerStart?.translateTo || "off");
+  // Debug menu: "auto", or the BCP 47 tag she always replies in.
+  const [replyLanguage, setReplyLanguage] = useState(voicePipelinePickerStart?.replyLanguage || "auto");
   const [prepareAttempt, setPrepareAttempt] = useState(0);
   const [prepareError, setPrepareError] = useState<string | null>(null);
   const modelOptions = resolveVideoModels(models);
@@ -287,7 +289,7 @@ export function LemonSliceCall({
       model: VIDEO_MODELS[videoModel].id,
       ...(imageUrl ? { agentImageUrl: imageUrl } : {}),
       ...(voicePipelinePicker ? { voicePipeline } : {}),
-      ...(voicePipelinePicker ? { subtitlesTranslateTo: subtitleLanguage } : {}),
+      ...(voicePipelinePicker ? { subtitlesTranslateTo: subtitleLanguage, replyLanguage } : {}),
     });
   };
   const start = () => {
@@ -400,6 +402,8 @@ export function LemonSliceCall({
           onChange={setVoicePipeline}
           subtitleLanguage={subtitleLanguage}
           onSubtitleLanguageChange={setSubtitleLanguage}
+          replyLanguage={replyLanguage}
+          onReplyLanguageChange={setReplyLanguage}
         />
       )}
     </div>

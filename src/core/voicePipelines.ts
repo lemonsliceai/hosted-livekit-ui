@@ -24,8 +24,7 @@ export const VOICE_PIPELINE_TYPES: readonly { type: VoicePipelineType; label: st
 /**
  * The first entry of each list is the default. Cascaded models are LiveKit Inference models,
  * except the Qwen LLMs, which the agent calls through OpenRouter on its own OPENROUTER_API_KEY.
- * AssemblyAI STT 3.7 Realtime Agent detects the visitor's language and follows a switch mid-call;
- * Universal 3.6 Pro (today's default) does not.
+ * Both STT models detect the visitor's language and follow a switch mid-call.
  */
 export const VOICE_PIPELINE_MODELS: {
   realtime: readonly VoicePipelineModel[];
@@ -35,12 +34,12 @@ export const VOICE_PIPELINE_MODELS: {
 } = {
   realtime: [{ id: "fishaudio/live-3", label: "Fish Live 3" }],
   stt: [
-    { id: "assemblyai/universal-3-6-pro", label: "AssemblyAI Universal 3.6 Pro", description: "Current default" },
     {
       id: "assemblyai/assemblyai-stt-3-7-realtime-agent",
       label: "AssemblyAI STT 3.7 Realtime Agent",
       description: "Detects the language",
     },
+    { id: "deepgram/flux-general-multi", label: "Deepgram Flux Multilingual", description: "Detects the language" },
   ],
   llm: [
     { id: "google/gemma-4-31b-it", label: "Gemma 4 31B" },
@@ -48,8 +47,8 @@ export const VOICE_PIPELINE_MODELS: {
     { id: "qwen/qwen3.8-flash", label: "Qwen 3.8 Flash", description: "Through OpenRouter" },
   ],
   tts: [
-    { id: "fishaudio/s2.1-pro", label: "Fish S2.1 Pro" },
     { id: "fishaudio/drama-3", label: "Fish Drama 3" },
+    { id: "fishaudio/s2.1-pro", label: "Fish S2.1 Pro" },
   ],
 };
 
@@ -79,7 +78,7 @@ export function parseLanguageTag(value: unknown): string | null {
   return tag.length <= 35 && LANGUAGE_TAG.test(tag) ? tag : null;
 }
 
-/** Today's pipeline: what a call runs on when no pipeline is sent. */
+/** The default pipeline: what a call runs on when no pipeline is sent. */
 export const DEFAULT_VOICE_PIPELINE: VoicePipeline = defaultPipeline("cascaded");
 
 export function defaultPipeline(type: VoicePipelineType): VoicePipeline {

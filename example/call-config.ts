@@ -40,17 +40,23 @@ export const AGENT_OVERRIDES: AgentOverrides = {
 // on this and sends whatever it shows.
 export const VOICE_PIPELINE: VoicePipeline = {
   type: "cascaded", // speech to text, then LLM, then text to speech
-  stt: { model: "assemblyai/universal-3-6-pro" }, // current default; does not follow the visitor's language
-  // stt: { model: "assemblyai/assemblyai-stt-3-7-realtime-agent" }, // detects the visitor's language
+  stt: { model: "assemblyai/assemblyai-stt-3-7-realtime-agent" }, // detects the visitor's language
+  // stt: { model: "deepgram/flux-general-multi" }, // also detects the visitor's language
   llm: { model: "google/gemma-4-31b-it" },
   // llm: { model: "qwen/qwen3.6-flash" }, // through OpenRouter
   // llm: { model: "qwen/qwen3.8-flash" }, // through OpenRouter
-  tts: { model: "fishaudio/s2.1-pro" },
-  // tts: { model: "fishaudio/drama-3" },
+  tts: { model: "fishaudio/drama-3" },
+  // tts: { model: "fishaudio/s2.1-pro" },
 };
 
 // Or realtime speech to speech (not with the Roleplay video model, which needs cascaded):
 // export const VOICE_PIPELINE: VoicePipeline = { type: "realtime", model: "fishaudio/live-3" };
+
+// The language she replies in. "auto": whatever language the visitor speaks. A language tag forces her to always
+// reply in it, whatever the visitor says. Same tags as TRANSLATE_TO below.
+// With the Debug picker on, the picker starts on this.
+export const REPLY_LANGUAGE = "auto";
+// export const REPLY_LANGUAGE = "ja";
 
 // Translate her transcript and action captions into this language. Empty leaves them
 // untranslated. With the Debug picker on, the picker starts on this. Any BCP 47 tag works; these are

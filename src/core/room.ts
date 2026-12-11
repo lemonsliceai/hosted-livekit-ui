@@ -23,6 +23,8 @@ export type StartCallOptions = {
   voicePipeline?: VoicePipeline;
   /** Subtitle language picked in the call setup (BCP 47), or "off". Omit for the room's. */
   subtitlesTranslateTo?: string;
+  /** Reply language picked in the call setup (BCP 47), or "auto". Omit for the room's. */
+  replyLanguage?: string;
 };
 
 export type RoomRequest = {
@@ -35,7 +37,15 @@ export type RoomRequest = {
  * DB queries, and sending the LemonSlice request.
  */
 export async function createRoom(
-  { startCallUrl, voiceId, model, agentImageUrl, voicePipeline, subtitlesTranslateTo }: RoomRequest & StartCallOptions,
+  {
+    startCallUrl,
+    voiceId,
+    model,
+    agentImageUrl,
+    voicePipeline,
+    subtitlesTranslateTo,
+    replyLanguage,
+  }: RoomRequest & StartCallOptions,
   signal?: AbortSignal,
 ): Promise<RoomConnection> {
   const response = await fetch(startCallUrl, {
@@ -48,6 +58,7 @@ export async function createRoom(
       ...(agentImageUrl ? { agent_image_url: agentImageUrl } : {}),
       ...(voicePipeline ? { voice_pipeline: voicePipeline } : {}),
       ...(subtitlesTranslateTo ? { subtitles_translate_to: subtitlesTranslateTo } : {}),
+      ...(replyLanguage ? { reply_language: replyLanguage } : {}),
     }),
     signal,
   });
