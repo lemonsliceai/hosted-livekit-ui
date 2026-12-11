@@ -86,11 +86,15 @@ function agentOverridesBody(
       sent = value;
     } else if (typeof value === "object") {
       if (Array.isArray(value) && value.length === 0) continue;
+      let json: string | undefined;
       try {
-        sent = JSON.stringify(value); // LemonSlice forwards scalars only
+        json = JSON.stringify(value); // LemonSlice forwards scalars only
       } catch {
-        return { error: `agentOverrides.${field} cannot be written as JSON` };
+        json = undefined;
       }
+      // Also undefined, without a throw, when the value's toJSON returns nothing.
+      if (typeof json !== "string") return { error: `agentOverrides.${field} cannot be written as JSON` };
+      sent = json;
     } else {
       return { error: `agentOverrides.${field} must be a string, a number, a boolean, a list or an object` };
     }
