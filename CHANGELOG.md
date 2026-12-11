@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `agentOverrides.type`: a session type, e.g. `"anime"`. The backend can keep its own prompts per
+  type. Omit for the default.
+
 ## v0.7.0
 
 - With `agentOverrides.ttsModel` set and no room `voiceId`, the setup's Suggested voice no longer

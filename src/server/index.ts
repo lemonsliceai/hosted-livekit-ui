@@ -18,6 +18,11 @@ export type AgentOverrides = {
    * The room's `voiceId` is then one of that provider's voice ids.
    */
   ttsModel?: string;
+  /**
+   * Session type, e.g. "anime". The backend can keep its own prompts per type and uses them for
+   * the call. Omit for the default; a type the backend does not know also gets the default.
+   */
+  type?: string;
   /** Agent-specific action rules, forwarded as JSON. */
   redirects?: Record<string, unknown>[];
 };
@@ -46,6 +51,7 @@ const OVERRIDE_FIELDS = [
   ["actionDescriptionSuffix", "action_description_suffix"],
   ["lora", "lora"],
   ["ttsModel", "tts_model"],
+  ["type", "type"],
 ] as const;
 
 function agentOverridesBody(
