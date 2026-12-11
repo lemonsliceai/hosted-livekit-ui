@@ -20,10 +20,36 @@ export const CHARACTER_PROMPT =
   "You’re warm, quietly stubborn. Remember little details, tell embarrassing stories about " +
   "yourself, and occasionally surprise the user with blunt advice.";
 
-// Roleplay only. Customize backend prompts. Empty keeps the backend's defaults.
-// See call-config-examples.ts for examples.
-// Each is capped at 40,000 characters.
+// Settings for the agent. Every field is forwarded to it. With the Debug picker on, the picker
+// starts on voicePipeline, replyLanguage and subtitlesTranslateTo, and sends whatever it shows.
 export const AGENT_OVERRIDES: AgentOverrides = {
+  // Models must be from VOICE_PIPELINE_MODELS (exported from "@lemonslice/hosted-call/server").
+  voicePipeline: {
+    type: "cascaded", // speech to text, then LLM, then text to speech
+    stt: { model: "assemblyai/assemblyai-stt-3-7-realtime-agent" }, // detects the visitor's language
+    // stt: { model: "deepgram/flux-general-multi" }, // also detects the visitor's language
+    llm: { model: "google/gemma-4-31b-it" },
+    // llm: { model: "qwen/qwen3.6-flash" }, // through OpenRouter
+    // llm: { model: "qwen/qwen3.8-flash" }, // through OpenRouter
+    tts: { model: "fishaudio/drama-3" },
+    // tts: { model: "fishaudio/s2.1-pro" },
+  },
+  // Or realtime speech to speech:
+  // voicePipeline: { type: "realtime", model: "fishaudio/live-3" },
+
+  // "auto": the agent replies in whatever language the visitor speaks. A language tag forces it
+  // to always reply in that language, whatever the visitor says.
+  replyLanguage: "auto",
+  // replyLanguage: "ja",
+
+  // Translate the agent's transcript and action captions into this language. Empty leaves them
+  // untranslated. Any BCP 47 tag works; these are the ones the Debug picker offers (also for
+  // replyLanguage): "ja", "en", "zh-Hans", "zh-Hant", "ko", "es", "pt", "id", "vi", "th", "ru", "my", "fil"
+  subtitlesTranslateTo: "",
+  // subtitlesTranslateTo: "ja",
+
+  // Roleplay only. Customize backend prompts. Empty keeps the backend's defaults.
+  // See call-config-examples.ts for examples. Each is capped at 40,000 characters.
   // Used to detect if a user is requesting an action. Yes/no question scored against each
   // user line.
   actionDetectorPrompt: "",
@@ -41,7 +67,7 @@ export const AGENT_OVERRIDES: AgentOverrides = {
 // `turns` hides the pill after that many visitor messages (omit to keep it for the call).
 // `sticky` keeps an action pill after a tap so it can be tapped again (by default it leaves).
 // `image` makes it a scene change: the action ends on that public https image, which stays as
-// her reference. `roleplayPrompt` replaces the default scene clip prompt (scene pills only).
+// the agent's reference. `roleplayPrompt` replaces the default scene clip prompt (scene pills only).
 export const SUGGESTIONS = [
   { label: "Hug your pet cat.", chatMessage: "Hug your pet cat. Snuggle him close to your chest, and give him a kiss on the head." },
   { label: "Show me a dance move.", chatMessage: "Show me a dance move. Give me something playful with a twirl." },

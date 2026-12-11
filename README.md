@@ -28,7 +28,13 @@ Open <http://localhost:3001> and play with your UI.
 
 `example/` is a demo app. It stays in this repo but is never installed into your app.
 
-To customize the roleplay experience, update the default prompts in `example/call-config.ts`. These are used to trigger and describe actions. Look at `example/call-config-examples.ts` for example prompts.
+To customize the call, edit `example/call-config.ts`. Everything the example's start-call route sends is set there:
+
+- `AGENT_IMAGE_URL`, `VOICE_ID`, `CHARACTER_PROMPT`: the avatar's image, voice and character.
+- `AGENT_OVERRIDES`: settings for the agent. That's the voice pipeline (speech to text, LLM, text to speech, or realtime), the language the agent replies in, and transcript translation. It also holds the roleplay prompts that trigger and describe actions; see `example/call-config-examples.ts` for examples.
+- `SUGGESTIONS`: the action pills on the video.
+
+To try other settings without editing the file, set `NEXT_PUBLIC_VOICE_PIPELINE_PICKER=1` in `example/.env.local`. A **Debug** menu then shows in the call setup, starting on the `call-config.ts` values.
 
 ## 2. Install it into your app
 
@@ -158,7 +164,7 @@ LEMONSLICE_API_URL=https://lemonslice.com/api/liveai/rooms
 
 ## 4. Add the start-call endpoint on your backend server
 
-Copy this from `example/app/api/lemonslice/start-call/route.ts`:
+Copy this from `example/app/api/lemonslice/start-call/route.ts`, which reads its values from `example/call-config.ts`:
 
 ```ts
 // app/api/lemonslice/start-call/route.ts
@@ -180,9 +186,31 @@ const handler = createRoomHandler({
     voiceId: "0984f8581bbb4e5e980a990abb865874",
     agentImageUrl: "https://cdn.example.com/avatar.png",
 
-    // Roleplay only. Empty keeps the backend's default prompt.
-    // See example/call-config-examples.ts for example prompts.
+    // Optional settings for the agent. Every field is forwarded to it.
     agentOverrides: {
+      // Omit for the default (shown). Models must be from VOICE_PIPELINE_MODELS.
+      voicePipeline: {
+        type: "cascaded", // speech to text, then LLM, then text to speech
+        stt: { model: "assemblyai/assemblyai-stt-3-7-realtime-agent" },
+        // stt: { model: "deepgram/flux-general-multi" },
+        llm: { model: "google/gemma-4-31b-it" },
+        // llm: { model: "qwen/qwen3.6-flash" }, // through OpenRouter
+        // llm: { model: "qwen/qwen3.8-flash" }, // through OpenRouter
+        tts: { model: "fishaudio/drama-3" },
+        // tts: { model: "fishaudio/s2.1-pro" },
+      },
+      // Or realtime speech to speech:
+      // voicePipeline: { type: "realtime", model: "fishaudio/live-3" },
+
+      // "auto" (default): the agent replies in the visitor's language. A language tag such as
+      // "ja": the agent always replies in it.
+      replyLanguage: "auto",
+
+      // Translate the agent's transcript lines into this language. Omit to leave them as is.
+      // subtitlesTranslateTo: "ja",
+
+      // Early access, Roleplay only (ask us for the guide). Empty keeps the backend's default prompt.
+      // See example/call-config-examples.ts for example prompts.
       actionDetectorPrompt: "",
       directorPrompt: "",
       actionDescriptionSuffix: "",
@@ -211,10 +239,13 @@ room: async (request) => {
 | `/room` param | description |
 | --- | --- |
 | `prompt` | Prompt for the LLM to be used as the avatar's knowledge base. Max 40,000 characters. |
-| `voiceId` | Optional. Voice ID: Fish Audio by default, or the provider named by `agentOverrides.ttsModel`. Leave it out to have LemonSlice pick a Fish voice that fits the image. |
+| `voiceId` | Optional. Fish Audio voice ID. Leave it out to have LemonSlice pick a Fish voice that fits the image. |
 | `agentImageUrl` | Public `https://` image of the avatar. |
 | `webhookUrl` | Optional. Overrides the handler's `webhookUrl` for this visitor. |
-| `agentOverrides` | Optional. Roleplay only: `actionDetectorPrompt`, `directorPrompt`, and `actionDescriptionSuffix`, each up to 40,000 characters; an empty string keeps the backend's default. Any model: `ttsModel` ("provider/model", e.g. `elevenlabs/eleven_v4_turbo`; omit for Fish). `voiceId` is then one of that provider's voices; a voice the provider does not know fails on the first line and ends the call, the same as a wrong Fish voice. Any other field is forwarded too, its name turned from camelCase to snake_case, so a new backend override needs no update here. |
+| `agentOverrides` | Optional. Settings for the agent; every field is forwarded to it, its name turned from camelCase to snake_case, so a new agent setting needs no update here. The voice fields below work on every account; they are checked first, and a bad one is refused with a 400. Early access, Roleplay only (ask us for the guide): `actionDetectorPrompt`, `directorPrompt`, and `actionDescriptionSuffix`, each up to 40,000 characters; an empty string keeps the backend's default. |
+| `agentOverrides.voicePipeline` | Optional. `{ type: "cascaded", stt: { model }, llm: { model }, tts: { model } }` or `{ type: "realtime", model: "fishaudio/live-3" }`, each model one of `VOICE_PIPELINE_MODELS` (exported from `/server`). Cascaded models are LiveKit Inference models (TTS `fishaudio/drama-3`, the default, or `fishaudio/s2.1-pro`), except LLMs `qwen/qwen3.6-flash` and `qwen/qwen3.8-flash`, which the agent calls through OpenRouter on its `OPENROUTER_API_KEY`. STT `assemblyai/assemblyai-stt-3-7-realtime-agent` or `deepgram/flux-general-multi`. Omit for the default: STT `assemblyai/assemblyai-stt-3-7-realtime-agent`, LLM `google/gemma-4-31b-it`, TTS `fishaudio/drama-3`. The agent's language follows the visitor's. Sent to the agent as `agent_overrides.voice_pipeline`, a JSON string. |
+| `agentOverrides.replyLanguage` | Optional. The language the agent always replies in, a BCP 47 tag such as `ja` or `zh-Hans`, whatever language the visitor speaks. `"auto"` or omitted: the agent replies in the visitor's language. Separate from `subtitlesTranslateTo`. With `allowVoicePipelinePick`, the debug menu's pick wins. |
+| `agentOverrides.subtitlesTranslateTo` | Optional. A language such as `"ja"`: the agent's lines in the transcript (and the caption on the video) are translated into that BCP 47 language (`ja`, `en`, `zh-Hans`, `zh-Hant`, `ko`, …). Each sentence shows as soon as it is translated, ahead of the agent's voice rather than in time with it. The visitor's lines stay as they said them. Sent as `agent_overrides.subtitles_translate_to`. Omit for none. |
 
 Pass the avatar's voice to `<LemonSliceCall>` as `voiceId`, the same value as `voiceId` here.
 **Suggested** is that voice, and it is sent when the call starts. Without the prop, the call
@@ -222,8 +253,15 @@ setup asks this route for the voice with a GET (and shows no name without the `G
 room's `voiceId` or, without one, a voice LemonSlice picks to fit the avatar image (the same
 image always gets the same voice). Suggested shows the voice's name when it is a listed voice.
 If the visitor picks a voice other than **Suggested**, `createRoomHandler` uses that Fish Audio
-voice instead. With `agentOverrides.ttsModel` set, the pick is ignored and the room's `voiceId` is
-always used, since the picker only lists Fish voices.
+voice instead.
+
+To pick the pipeline from a debug menu while testing, set `voicePipelinePicker` on
+`<LemonSliceCall>` and `allowVoicePipelinePick: true` on `createRoomHandler`. The pick then
+replaces the room's `agentOverrides.voicePipeline`, `replyLanguage` and `subtitlesTranslateTo`, so
+start the menu on the room's values with
+`voicePipelinePickerStart={{ voicePipeline, replyLanguage, subtitlesTranslateTo }}`; otherwise it starts
+on the default pipeline with translation off, and sends that. Without `allowVoicePipelinePick`, a pipeline sent from the
+browser is ignored, and one that is not a listed combination is refused with a 400.
 
 ### Webhook events
 
@@ -353,13 +391,15 @@ If the room request fails, the component shows **Try again** and calls `onEnded`
 | `agentImageUrl` | Portrait shown before the video starts, and as the glow behind the stage. Use the same URL as `agentImageUrl` on the room. |
 | `voiceId` | Optional. Fish Audio voice for **Suggested**, sent when the call starts. Use the same ID as `voiceId` on the room. |
 | `onEnded` | Optional. Called when the call ends. |
-| `models` | Optional. Video models in dropdown order, first is default. Ids or `{ model, label?, description?, transcriptOpen? }`. Defaults to `["standard", "premium"]`. |
+| `models` | Optional. Video models in dropdown order, first is default. Ids or `{ model, label?, description?, transcriptOpen? }`. Defaults to `["standard", "premium"]`. `"voice"` is voice only (sent as model `none`): no avatar video, the image in a circle. No webhooks are sent for voice-only calls yet. |
 | `theme` | `system` (default), `light`, or `dark`. |
 | `drift` | Slow float of the portrait. Off by default. |
 | `glint` | Sparkles in front of the portrait. Off by default. |
 | `edgeFade` | Dissolves the frame into the backdrop. Off by default. |
 | `captions` | Shows what the visitor is saying on the video while the transcript is closed. On by default. |
 | `suggestions` | Optional. Roleplay only. Pills on the video once it is live; omit for none. A string, or `{ label, chatMessage?, turns?, sticky?, image?, roleplayPrompt? }`: `chatMessage` is sent as the visitor's line in place of the label, for a longer description than fits a pill; `turns` hides the pill after that many visitor messages (omit to keep it); `sticky` keeps an action pill after a tap so it can be tapped again (by default it leaves); `image` makes it a scene change ending on that public `https://` image, which then stays as the reference; `roleplayPrompt` replaces the default scene clip prompt. The pill for the current image is hidden, and all pills are disabled while an action is in flight. |
+| `voicePipelinePicker` | Optional. Debug. Shows a **Debug** pill in the top-left corner of the call setup that opens a voice pipeline menu: cascaded (STT, LLM, TTS) or realtime (speech to speech), and each model, plus Translate transcript (Off or a language; Off by default). The pick is sent with the call; the handler uses it only with `allowVoicePipelinePick`. Off by default. |
+| `voicePipelinePickerStart` | Optional. Debug. What the debug menu starts on: `{ voicePipeline?, replyLanguage?, subtitlesTranslateTo? }`, usually the same values as the room's `agentOverrides`, so an untouched menu sends those. Defaults to the default pipeline with translation off. |
 | `avatarVariants` | Optional. Re-frames the portrait for the video model, once per image, then cached. On by default; `false` uses the image as is. |
 | `className` | Optional, for positioning. |
 

@@ -2,7 +2,7 @@
 
 import { LemonSliceCall } from "@lemonslice/hosted-call";
 import { useState } from "react";
-import { AGENT_IMAGE_URL, SUGGESTIONS } from "../call-config";
+import { AGENT_IMAGE_URL, AGENT_OVERRIDES, SUGGESTIONS } from "../call-config";
 
 export default function Home() {
   const [open, setOpen] = useState(false);
@@ -18,7 +18,8 @@ export default function Home() {
             // "premium" and "standard"; the ui displays them as FaceTime and
             // FaceTime Lite.  Roleplay has to be listed here to be shown as an option.
             // For a subtitle, use { model: "roleplay", description: "..." } instead.
-            models={["roleplay", "premium", "standard"]}
+            // "voice" is voice only: no avatar video, the image in a circle.
+            models={["roleplay", "premium", "standard", "voice"]}
             theme="dark"
             // UI effects.
             // drift: subtle movement of the video frame.
@@ -29,6 +30,11 @@ export default function Home() {
             // edgeFade={true}
             // Pills on the video, set in call-config.ts.
             suggestions={SUGGESTIONS}
+            // Debug: voice pipeline picker (cascaded or realtime). Also lets the start-call
+            // route accept the pick. Set NEXT_PUBLIC_VOICE_PIPELINE_PICKER=1 in .env.local.
+            voicePipelinePicker={process.env.NEXT_PUBLIC_VOICE_PIPELINE_PICKER === "1"}
+            // The debug menu starts on call-config.ts's pipeline and languages.
+            voicePipelinePickerStart={AGENT_OVERRIDES}
           />
           <button type="button" className="close" onClick={() => setOpen(false)} aria-label="Close">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="20" height="20" aria-hidden>
