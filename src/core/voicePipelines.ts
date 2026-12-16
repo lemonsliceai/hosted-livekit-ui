@@ -48,6 +48,7 @@ export const VOICE_PIPELINE_MODELS: {
   ],
   tts: [
     { id: "fishaudio/drama-3", label: "Fish Drama 3" },
+    { id: "fishaudio/s3-pro", label: "Fish S3 Pro" },
     { id: "fishaudio/s2.1-pro", label: "Fish S2.1 Pro" },
   ],
 };
