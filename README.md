@@ -31,7 +31,10 @@ Open <http://localhost:3001> and play with your UI.
 To customize the call, edit `example/call-config.ts`. Everything the example's start-call route sends is set there:
 
 - `AGENT_IMAGE_URL`, `VOICE_ID`, `CHARACTER_PROMPT`: the avatar's image, voice and character.
-- `AGENT_OVERRIDES`: settings for the agent. That's the voice pipeline (speech to text, LLM, text to speech, or realtime), the language the agent replies in, and transcript translation. It also holds the roleplay prompts that trigger and describe actions; see `example/call-config-examples.ts` for examples.
+- `AGENT_OVERRIDES`: settings for the agent:
+  - `voicePipeline`: how the agent listens and speaks, cascaded or realtime, with its models and settings such as speed and volume. See [Voice settings](#voice-settings).
+  - `replyLanguage` and `subtitlesTranslateTo`: the language the agent replies in, and transcript translation.
+  - `actionDetectorPrompt`, `directorPrompt` and `actionDescriptionSuffix`: the Roleplay prompts that trigger and describe actions; see `example/call-config-examples.ts` for examples.
 - `SUGGESTIONS`: the action pills on the video.
 
 To try other settings without editing the file, set `NEXT_PUBLIC_VOICE_PIPELINE_PICKER=1` in `example/.env.local`. A **Debug** menu then shows in the call setup, starting on the `call-config.ts` values.
@@ -268,7 +271,15 @@ browser is ignored, and one that is not a listed combination is refused with a 4
 
 ### Voice settings
 
-Optional settings go next to the voice's model in `agentOverrides.voicePipeline`:
+**1. Pick a pipeline.** There are two types, cascaded and realtime, and realtime has two models:
+
+| `type` | `model` | Good for | Watch out for |
+| --- | --- | --- | --- |
+| `cascaded` (default): speech to text, LLM, text to speech | One each for `stt`, `llm` and `tts` | Control over speed, volume and the LLM. Works on every video model | Three models to choose |
+| `realtime`: speech to speech | `fishaudio/live-3` | Realtime voice on every video model, Roleplay included | Needs a `replyLanguage`; it has no `"auto"` |
+| `realtime`: speech to speech | `fishaudio/realtime-1-mini` | One model does it all | Not on Roleplay. Evaluated on English only |
+
+**2. Add settings next to the voice's model.** All are optional; one you leave out keeps its default. Cascaded settings go inside `tts`, realtime ones beside `model`:
 
 ```ts
 voicePipeline: {
@@ -279,25 +290,17 @@ voicePipeline: {
 },
 // or
 voicePipeline: { type: "realtime", model: "fishaudio/live-3", own_speech: "quiet" },
+replyLanguage: "en", // Live 3 needs one
 ```
 
-The agent checks them. A setting the model does not have, or a bad value, ends the call with an
-`invalid_config` error that names it (see "Errors from the agent").
+**3. Start a new call.** The agent checks the settings when the call starts. One the model does not have, or a bad value, ends the call with an `invalid_config` error that names it. `<LemonSliceCall>` does not show that error, so if a call ends right after a change, check the ranges below first (see [Errors from the agent](#errors-from-the-agent)).
 
 | Cascaded: `tts` | Values | Default | What it does |
 | --- | --- | --- | --- |
 | `speed` | 0.5 to 2 | 1 | How fast the agent talks |
 | `volume` | -20 to 20 | 0 | Louder or quieter, in decibels |
 | `temperature` | 0 to 1 | 0.7 | Higher is more varied, lower is steadier |
-| `top_p` | 0.1 to 1 | 0.7 | Like `temperature` |
 | `latency` | `low`, `balanced`, `normal` | `balanced` | `normal` starts each reply about 0.3 seconds later |
-| `normalize_loudness` | true, false | true | Evens out loudness. S2.1 Pro only |
-| `normalize` | true, false | true | Reads out numbers, dates and abbreviations |
-| `chunk_length` | 100 to 300 | 100 | Characters Fish collects before it speaks |
-| `min_chunk_length` | 0 to 100 | 50 | Fewest characters in a piece |
-| `max_new_tokens` | 256 to 4096 | 1024 | Longest audio per piece. Too low cuts sentences short |
-| `condition_on_previous_chunks` | true, false | true | Keeps the voice consistent between pieces |
-| `early_stop_threshold` | 0 to 1 | 1 | When Fish stops generating a piece early |
 
 | Realtime: `fishaudio/live-3` | Values | Default | What it does |
 | --- | --- | --- | --- |
@@ -315,6 +318,19 @@ The agent checks them. A setting the model does not have, or a bad value, ends t
 | `thinking` | true, false | true | Thinks before it answers. Fish advises leaving it on |
 
 The realtime models have no speed, volume or temperature.
+
+More settings for cascaded `tts`:
+
+| Cascaded: `tts` | Values | Default | What it does |
+| --- | --- | --- | --- |
+| `top_p` | 0.1 to 1 | 0.7 | Like `temperature` |
+| `normalize_loudness` | true, false | true | Evens out loudness. S2.1 Pro only |
+| `normalize` | true, false | true | Reads out numbers, dates and abbreviations |
+| `chunk_length` | 100 to 300 | 100 | Characters Fish collects before it speaks |
+| `min_chunk_length` | 0 to 100 | 50 | Fewest characters in a piece |
+| `max_new_tokens` | 256 to 4096 | 1024 | Longest audio per piece. Too low cuts sentences short |
+| `condition_on_previous_chunks` | true, false | true | Keeps the voice consistent between pieces |
+| `early_stop_threshold` | 0 to 1 | 1 | When Fish stops generating a piece early |
 
 ### Webhook events
 

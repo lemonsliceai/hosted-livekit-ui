@@ -23,23 +23,35 @@ export const CHARACTER_PROMPT =
 // Settings for the agent. Every field is forwarded to it. With the Debug picker on, the picker
 // starts on voicePipeline, replyLanguage and subtitlesTranslateTo, and sends whatever it shows.
 export const AGENT_OVERRIDES: AgentOverrides = {
-  // Models must be from VOICE_PIPELINE_MODELS (exported from "@lemonslice/hosted-call/server").
-  // Voice settings go next to the voice's model, e.g. tts: { model: "fishaudio/drama-3", speed: 1.1 }.
-  // See "Voice settings" in the README for all of them.
+  // How the agent listens and speaks: "cascaded" or "realtime". Voice settings go next to the
+  // voice's model; the values shown are the defaults. See "Voice settings" in the README for all of
+  // them. A bad value ends the call with an `invalid_config` error, which the app does not show.
+  voicePipeline: {
+    type: "cascaded", // speech to text, then LLM, then text to speech
+    stt: { model: "assemblyai/assemblyai-stt-3-7-realtime-agent" }, // or "deepgram/flux-general-multi"
+    llm: { model: "google/gemma-4-31b-it" }, // or "qwen/qwen3.6-flash", "qwen/qwen3.8-flash"
+    tts: {
+      model: "fishaudio/drama-3", // or "fishaudio/s3-pro", "fishaudio/s2.1-pro"
+      speed: 1, // 0.5 to 2
+      volume: 0, // -20 to 20, in decibels
+      temperature: 0.7, // 0 to 1. Higher is more varied, lower is steadier
+    },
+  },
+  // Or realtime (speech to speech), with Live 3. Needs a replyLanguage below:
   // voicePipeline: {
-  //   type: "cascaded", // speech to text, then LLM, then text to speech
-  //   stt: { model: "assemblyai/assemblyai-stt-3-7-realtime-agent" }, // detects the visitor's language
-  //   // stt: { model: "deepgram/flux-general-multi" }, // also detects the visitor's language
-  //   llm: { model: "google/gemma-4-31b-it" },
-  //   // llm: { model: "qwen/qwen3.6-flash" }, // through OpenRouter
-  //   // llm: { model: "qwen/qwen3.8-flash" }, // through OpenRouter
-  //   tts: { model: "fishaudio/drama-3" },
-  //   // tts: { model: "fishaudio/s3-pro" },
-  //   // tts: { model: "fishaudio/s2.1-pro" },
+  //   type: "realtime",
+  //   model: "fishaudio/live-3",
+  //   own_speech: "natural", // "quiet" turns off the agent's own "mm"s and breaths between replies
+  //   answer_asides: false, // true also answers speech that was not meant for the agent
   // },
-  // Or realtime speech to speech:
-  // voicePipeline: { type: "realtime", model: "fishaudio/live-3" },
-  voicePipeline: { type: "realtime", model: "fishaudio/realtime-1-mini" }, // not on Roleplay
+  // Or realtime with Realtime 1 Mini. English. Roleplay calls are refused (400), so take
+  // "roleplay" out of `models` in app/page.tsx:
+  // voicePipeline: {
+  //   type: "realtime",
+  //   model: "fishaudio/realtime-1-mini",
+  //   eagerness: "auto", // "low" waits longer before answering
+  //   backchannel_strength: 0, // 0 (off) to 10: listening sounds while the visitor talks
+  // },
 
   // "auto": the agent replies in whatever language the visitor speaks. A language tag forces it
   // to always reply in that language, whatever the visitor says. Live 3 has no auto and needs one of:

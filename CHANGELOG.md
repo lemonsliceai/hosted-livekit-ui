@@ -20,6 +20,7 @@
   `agent_overrides.reply_language`. Live 3 has no `"auto"`: without a supported language the call is
   refused with a 400.
 - The agent sends errors to the room on the data topic `agent/events`. See "Errors from the agent" in the README.
+- The example now uses the cascaded pipeline, so Roleplay works; with Realtime 1 Mini it was refused.
 - Removed `agentOverrides.ttsModel`: `agentOverrides.voicePipeline.tts` picks the voice engine. The visitor's
   voice pick is always used again.
 - `"voice"` in `models`: voice only (model `none`). The image shows in a circle. No webhooks yet for these calls.
