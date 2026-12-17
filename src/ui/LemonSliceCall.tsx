@@ -12,6 +12,7 @@ import { PreCallSetup, PreCallStartButton } from "./PreCallSetup";
 import {
   resolveVideoModels,
   VIDEO_MODELS,
+  type LemonSliceAspectRatio,
   type LemonSliceVideoModel,
   type LemonSliceVideoModelInput,
 } from "./videoModels";
@@ -19,6 +20,8 @@ import { cropForModel, cropsForModels, fetchCrops, type CropResult } from "./ava
 import { PrepDotMatrix } from "./PrepDotMatrix";
 import { PreparingNotice } from "./PreparingNotice";
 import { fetchSuggestedVoice } from "./voiceMatch";
+import { DEFAULT_VOICE_PIPELINE, isLive3, type VoicePipeline } from "../core/voicePipelines";
+import { VoicePipelineDebug } from "./VoicePipelineSetup";
 
 const NARROW_BELOW = 880;
 const MIC_BLOCKED_MESSAGE = "Microphone access was blocked. Allow it for your browser, then try again.";
@@ -51,6 +54,10 @@ export type LemonSliceCallProps = {
    * One entry hides the dropdown.
    */
   models?: readonly LemonSliceVideoModelInput[];
+  /**
+   * Shape of the avatar video: `"2x3"` (default), or `"9x16"` to fill more of a phone screen.
+   */
+  aspectRatio?: LemonSliceAspectRatio;
   /** `system` follows the visitor's OS appearance. */
   theme?: LemonSliceCallTheme;
   /** Slow float of the portrait. */
@@ -69,6 +76,22 @@ export type LemonSliceCallProps = {
    * ends on that image.
    */
   suggestions?: readonly Suggestion[];
+  /**
+   * Debug: shows a floating debug menu in the corner of the call setup, to run the call cascaded (STT, LLM,
+   * TTS) or realtime (speech to speech) and pick each model. The pick is sent with the call.
+   * Off by default, and nothing is sent: the call runs on the default pipeline.
+   */
+  voicePipelinePicker?: boolean;
+  /**
+   * Debug: what the debug menu starts on, usually the same values as the room's `agentOverrides`
+   * (`voicePipeline`, `replyLanguage`, `subtitlesTranslateTo`), so an untouched menu sends those.
+   * Defaults to the default pipeline, reply language auto and translation off.
+   */
+  voicePipelinePickerStart?: {
+    voicePipeline?: VoicePipeline;
+    replyLanguage?: string;
+    subtitlesTranslateTo?: string;
+  };
   /** Called whenever the call ends */
   onEnded?: () => void;
   /**
@@ -86,6 +109,7 @@ export function LemonSliceCall({
   agentImageUrl,
   voiceId,
   models,
+  aspectRatio = "2x3",
   theme = "system",
   drift = false,
   glint = false,
@@ -94,6 +118,8 @@ export function LemonSliceCall({
   suggestions = [],
   onEnded,
   avatarVariants = true,
+  voicePipelinePicker = false,
+  voicePipelinePickerStart,
   className,
 }: LemonSliceCallProps) {
   const variantsOn = Boolean(avatarVariants && agentImageUrl);
@@ -105,6 +131,15 @@ export function LemonSliceCall({
   const [started, setStarted] = useState(false);
   const [startRequested, setStartRequested] = useState(false);
   const [pickedVoiceId, setPickedVoiceId] = useState("");
+  const [voicePipeline, setVoicePipeline] = useState<VoicePipeline>(
+    voicePipelinePickerStart?.voicePipeline ?? DEFAULT_VOICE_PIPELINE,
+  );
+  // Debug menu: "off", or the BCP 47 tag her transcript is translated into.
+  const [subtitleLanguage, setSubtitleLanguage] = useState(voicePipelinePickerStart?.subtitlesTranslateTo || "off");
+  // Debug menu: "auto", or the BCP 47 tag she always replies in.
+  const [replyLanguage, setReplyLanguage] = useState(
+    voicePipelinePickerStart?.replyLanguage || (isLive3(voicePipeline) ? "en" : "auto"),
+  );
   const [prepareAttempt, setPrepareAttempt] = useState(0);
   const [prepareError, setPrepareError] = useState<string | null>(null);
   const modelOptions = resolveVideoModels(models);
@@ -114,7 +149,10 @@ export function LemonSliceCall({
   const videoModel = modelOption.value;
 
   const modelIds = modelOptions.map((option) => option.value);
-  const crop = cropForModel(videoModel);
+  // The debug menu can change the shape.
+  const [pickedRatio, setPickedRatio] = useState<LemonSliceAspectRatio | null>(null);
+  const callRatio = pickedRatio ?? aspectRatio;
+  const crop = cropForModel(videoModel, callRatio);
   // Crops found or made for this photo. undefined until the first lookup answers.
   const [crops, setCrops] = useState<Record<string, string> | undefined>(undefined);
   const [faceDetected, setFaceDetected] = useState<boolean | undefined>(undefined);
@@ -147,7 +185,7 @@ export function LemonSliceCall({
     if (!variantsOn || !agentImageUrl) return;
     const controller = new AbortController();
     const image = agentImageUrl;
-    fetchCrops(image, cropsForModels(modelIds), false, controller.signal)
+    fetchCrops(image, cropsForModels(modelIds, callRatio), false, controller.signal)
       .then((result) => keepCrops(image, result))
       .catch((error: unknown) => {
         if (controller.signal.aborted || imageRef.current !== image) return;
@@ -155,7 +193,7 @@ export function LemonSliceCall({
         setPrepareError(error instanceof Error ? error.message : PREPARE_FAILED_MESSAGE);
       });
     return () => controller.abort();
-  }, [variantsOn, agentImageUrl, modelIds.join(",")]);
+  }, [variantsOn, agentImageUrl, modelIds.join(","), callRatio]);
 
   // Generate only the selected model's crop, once the lookup has said it is missing. A model
   // switch doesn't cancel a generation, so switching back waits for it instead of asking again.
@@ -264,7 +302,10 @@ export function LemonSliceCall({
     call.start({
       ...(sentVoiceId ? { voiceId: sentVoiceId } : {}),
       model: VIDEO_MODELS[videoModel].id,
+      ...(VIDEO_MODELS[videoModel].voiceOnly ? {} : { aspectRatio: callRatio }),
       ...(imageUrl ? { agentImageUrl: imageUrl } : {}),
+      ...(voicePipelinePicker ? { voicePipeline } : {}),
+      ...(voicePipelinePicker ? { subtitlesTranslateTo: subtitleLanguage, replyLanguage } : {}),
     });
   };
   const start = () => {
@@ -320,6 +361,8 @@ export function LemonSliceCall({
           sessionId={call.connection?.sessionId ?? null}
           suggestions={VIDEO_MODELS[videoModel].suggestions && Array.isArray(suggestions) ? suggestions : []}
           portraitImage={agentImageUrl}
+          voiceOnly={VIDEO_MODELS[videoModel].voiceOnly}
+          aspectRatio={callRatio}
           preCall={
             call.connection
               ? undefined
@@ -370,6 +413,18 @@ export function LemonSliceCall({
           }
         />
       </LiveKitRoom>
+      {voicePipelinePicker && configuring && !startRequested && (
+        <VoicePipelineDebug
+          pipeline={voicePipeline}
+          onChange={setVoicePipeline}
+          subtitleLanguage={subtitleLanguage}
+          onSubtitleLanguageChange={setSubtitleLanguage}
+          replyLanguage={replyLanguage}
+          onReplyLanguageChange={setReplyLanguage}
+          aspectRatio={callRatio}
+          onAspectRatioChange={setPickedRatio}
+        />
+      )}
     </div>
   );
 }
