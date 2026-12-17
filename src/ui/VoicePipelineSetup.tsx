@@ -11,6 +11,7 @@ import {
   type VoicePipelineType,
 } from "../core/voicePipelines";
 import { Select, type SelectOption } from "./Select";
+import type { LemonSliceAspectRatio } from "./videoModels";
 
 const TYPE_OPTIONS: SelectOption<VoicePipelineType>[] = VOICE_PIPELINE_TYPES.map(({ type, label, description }) => ({
   value: type,
@@ -31,6 +32,11 @@ const REPLY_LANGUAGE_OPTIONS: SelectOption<string>[] = [
 // Live 3 has no auto, and speaks only some of them.
 const LIVE_3_LANGUAGE_OPTIONS = LANGUAGE_OPTIONS.filter(({ value }) => isLive3Language(value));
 
+const ASPECT_RATIO_OPTIONS: SelectOption<LemonSliceAspectRatio>[] = [
+  { value: "2x3", label: "2:3" },
+  { value: "9x16", label: "9:16", description: "Taller, for phones" },
+];
+
 const typeLabel = (type: VoicePipelineType) => VOICE_PIPELINE_TYPES.find((entry) => entry.type === type)?.label ?? type;
 
 /** Debug menu floating in the corner of the call: which voice pipeline the call runs on. */
@@ -41,6 +47,8 @@ export function VoicePipelineDebug({
   onSubtitleLanguageChange,
   replyLanguage,
   onReplyLanguageChange,
+  aspectRatio,
+  onAspectRatioChange,
 }: {
   pipeline: VoicePipeline;
   onChange: (pipeline: VoicePipeline) => void;
@@ -50,6 +58,8 @@ export function VoicePipelineDebug({
   /** "auto", or a BCP 47 tag. */
   replyLanguage: string;
   onReplyLanguageChange: (tag: string) => void;
+  aspectRatio: LemonSliceAspectRatio;
+  onAspectRatioChange: (aspectRatio: LemonSliceAspectRatio) => void;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -137,6 +147,7 @@ export function VoicePipelineDebug({
             options={SUBTITLE_OPTIONS}
             onChange={onSubtitleLanguageChange}
           />
+          <Select label="Video shape" value={aspectRatio} options={ASPECT_RATIO_OPTIONS} onChange={onAspectRatioChange} />
         </div>
       )}
     </div>

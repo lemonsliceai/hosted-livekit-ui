@@ -5,7 +5,6 @@ import { AgentImage } from "./AvatarStage";
 
 const MIN_SHEET = 0.32;
 const MAX_SHEET = 0.82;
-const CARD_RATIO = 416 / 672;
 /** Voice row: 20px label + 6px gap + 40px select. Taller than the call buttons. */
 const TOOLBAR_SLOT = 66;
 
@@ -17,6 +16,7 @@ function useCardSize(
   slotRef: RefObject<HTMLElement | null>,
   toolbarRef: RefObject<HTMLElement | null>,
   mode: "centered" | "pinned" | "sheet",
+  ratio: number,
 ) {
   const [size, setSize] = useState({ width: 320, height: 480 });
 
@@ -33,10 +33,10 @@ function useCardSize(
       const maxW = Math.max(0, slot.clientWidth - padX);
       const maxH = Math.max(96, slot.clientHeight - padY - toolbar - gap);
       let width = maxW;
-      let height = width / CARD_RATIO;
+      let height = width / ratio;
       if (height > maxH) {
         height = maxH;
-        width = height * CARD_RATIO;
+        width = height * ratio;
       }
       setSize({ width, height });
     };
@@ -46,13 +46,14 @@ function useCardSize(
     observer.observe(slot);
     if (toolbarRef.current && mode !== "sheet") observer.observe(toolbarRef.current);
     return () => observer.disconnect();
-  }, [mode, slotRef, toolbarRef]);
+  }, [mode, ratio, slotRef, toolbarRef]);
 
   return size;
 }
 
 export function CallLayout({
   agentImageUrl,
+  ratio,
   narrow,
   transcriptOpen,
   portrait,
@@ -61,6 +62,8 @@ export function CallLayout({
   composer,
 }: {
   agentImageUrl?: string;
+  /** Width over height of the card. */
+  ratio: number;
   narrow: boolean;
   transcriptOpen: boolean;
   portrait: ReactNode;
@@ -75,7 +78,7 @@ export function CallLayout({
   const drag = useRef<{ y: number; fraction: number } | null>(null);
   const sheet = narrow && transcriptOpen;
   const mode = sheet ? "sheet" : narrow ? "pinned" : "centered";
-  const card = useCardSize(sheet ? slotRef : columnRef, toolbarRef, mode);
+  const card = useCardSize(sheet ? slotRef : columnRef, toolbarRef, mode, ratio);
 
   const onPointerDown = (event: PointerEvent<HTMLButtonElement>) => {
     event.currentTarget.setPointerCapture(event.pointerId);

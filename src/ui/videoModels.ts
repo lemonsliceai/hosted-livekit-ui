@@ -2,6 +2,12 @@ import type { SelectOption } from "./Select";
 
 export type LemonSliceVideoModel = "standard" | "premium" | "roleplay" | "voice";
 
+/** Shape of the avatar video: 2:3, or 9:16 to fill more of a phone screen. */
+export type LemonSliceAspectRatio = "2x3" | "9x16";
+
+/** Width over height. */
+export const CARD_RATIOS: Record<LemonSliceAspectRatio, number> = { "2x3": 416 / 672, "9x16": 9 / 16 };
+
 type VideoModelDefaults = {
   /** Model id sent to the room. */
   id: string;

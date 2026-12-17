@@ -258,6 +258,7 @@ Use the SAME avatar image for the client-side `agentImageUrl` and the server-sid
 | `voiceId` | Optional. Fish Audio voice for **Suggested**, sent when the call starts. Use the same ID as `voiceId` on the room. |
 | `onEnded` | Optional. Called when the call ends. |
 | `models` | Optional. Video models in dropdown order; the first is the default. Each entry is `"standard"` or `"premium"`, or `{ model, label?, description? }`. `description` is a short subtitle; the menu clips the rest. Repeats and unknown ids are dropped. One entry hides the dropdown. Omit it to offer Standard then Premium. |
+| `aspectRatio` | Optional. Shape of the avatar video: `"2x3"` (default), or `"9x16"` to fill more of a phone screen. |
 | `theme` | `"system"` (default), `"light"`, or `"dark"`. |
 | `drift` | Slow float of the portrait. Off by default. |
 | `glint` | Sparkles in front of the portrait. Off by default. |

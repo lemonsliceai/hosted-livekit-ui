@@ -207,6 +207,7 @@ export function createRoomHandler({
       voice_id?: unknown;
       model?: unknown;
       agent_image_url?: unknown;
+      aspect_ratio?: unknown;
       voice_pipeline?: unknown;
       subtitles_translate_to?: unknown;
       reply_language?: unknown;
@@ -300,6 +301,8 @@ export function createRoomHandler({
     // JSON, the languages as tags.
     const agentOverrides = {
       ...overrides?.agent_overrides,
+      // The call UI sends the shape it draws, so it wins over the room's.
+      ...(typeof browser?.aspect_ratio === "string" ? { aspect_ratio: browser.aspect_ratio } : {}),
       ...(pipeline ? { voice_pipeline: JSON.stringify(pipeline.pipeline) } : {}),
       ...(subtitles?.tag ? { subtitles_translate_to: subtitles.tag } : {}),
       ...(replyLanguage?.tag ? { reply_language: replyLanguage.tag } : {}),

@@ -12,6 +12,7 @@ import { PreCallSetup, PreCallStartButton } from "./PreCallSetup";
 import {
   resolveVideoModels,
   VIDEO_MODELS,
+  type LemonSliceAspectRatio,
   type LemonSliceVideoModel,
   type LemonSliceVideoModelInput,
 } from "./videoModels";
@@ -53,6 +54,10 @@ export type LemonSliceCallProps = {
    * One entry hides the dropdown.
    */
   models?: readonly LemonSliceVideoModelInput[];
+  /**
+   * Shape of the avatar video: `"2x3"` (default), or `"9x16"` to fill more of a phone screen.
+   */
+  aspectRatio?: LemonSliceAspectRatio;
   /** `system` follows the visitor's OS appearance. */
   theme?: LemonSliceCallTheme;
   /** Slow float of the portrait. */
@@ -104,6 +109,7 @@ export function LemonSliceCall({
   agentImageUrl,
   voiceId,
   models,
+  aspectRatio = "2x3",
   theme = "system",
   drift = false,
   glint = false,
@@ -143,7 +149,10 @@ export function LemonSliceCall({
   const videoModel = modelOption.value;
 
   const modelIds = modelOptions.map((option) => option.value);
-  const crop = cropForModel(videoModel);
+  // The debug menu can change the shape.
+  const [pickedRatio, setPickedRatio] = useState<LemonSliceAspectRatio | null>(null);
+  const callRatio = pickedRatio ?? aspectRatio;
+  const crop = cropForModel(videoModel, callRatio);
   // Crops found or made for this photo. undefined until the first lookup answers.
   const [crops, setCrops] = useState<Record<string, string> | undefined>(undefined);
   const [faceDetected, setFaceDetected] = useState<boolean | undefined>(undefined);
@@ -176,7 +185,7 @@ export function LemonSliceCall({
     if (!variantsOn || !agentImageUrl) return;
     const controller = new AbortController();
     const image = agentImageUrl;
-    fetchCrops(image, cropsForModels(modelIds), false, controller.signal)
+    fetchCrops(image, cropsForModels(modelIds, callRatio), false, controller.signal)
       .then((result) => keepCrops(image, result))
       .catch((error: unknown) => {
         if (controller.signal.aborted || imageRef.current !== image) return;
@@ -184,7 +193,7 @@ export function LemonSliceCall({
         setPrepareError(error instanceof Error ? error.message : PREPARE_FAILED_MESSAGE);
       });
     return () => controller.abort();
-  }, [variantsOn, agentImageUrl, modelIds.join(",")]);
+  }, [variantsOn, agentImageUrl, modelIds.join(","), callRatio]);
 
   // Generate only the selected model's crop, once the lookup has said it is missing. A model
   // switch doesn't cancel a generation, so switching back waits for it instead of asking again.
@@ -293,6 +302,7 @@ export function LemonSliceCall({
     call.start({
       ...(sentVoiceId ? { voiceId: sentVoiceId } : {}),
       model: VIDEO_MODELS[videoModel].id,
+      ...(VIDEO_MODELS[videoModel].voiceOnly ? {} : { aspectRatio: callRatio }),
       ...(imageUrl ? { agentImageUrl: imageUrl } : {}),
       ...(voicePipelinePicker ? { voicePipeline } : {}),
       ...(voicePipelinePicker ? { subtitlesTranslateTo: subtitleLanguage, replyLanguage } : {}),
@@ -352,6 +362,7 @@ export function LemonSliceCall({
           suggestions={VIDEO_MODELS[videoModel].suggestions && Array.isArray(suggestions) ? suggestions : []}
           portraitImage={agentImageUrl}
           voiceOnly={VIDEO_MODELS[videoModel].voiceOnly}
+          aspectRatio={callRatio}
           preCall={
             call.connection
               ? undefined
@@ -410,6 +421,8 @@ export function LemonSliceCall({
           onSubtitleLanguageChange={setSubtitleLanguage}
           replyLanguage={replyLanguage}
           onReplyLanguageChange={setReplyLanguage}
+          aspectRatio={callRatio}
+          onAspectRatioChange={setPickedRatio}
         />
       )}
     </div>

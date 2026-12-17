@@ -2,7 +2,7 @@
 
 import { LemonSliceCall } from "@lemonslice/hosted-call";
 import { useState } from "react";
-import { AGENT_IMAGE_URL, AGENT_OVERRIDES, SUGGESTIONS } from "../call-config";
+import { AGENT_IMAGE_URL, AGENT_OVERRIDES, ASPECT_RATIO, SUGGESTIONS } from "../call-config";
 
 export default function Home() {
   const [open, setOpen] = useState(false);
@@ -20,6 +20,8 @@ export default function Home() {
             // For a subtitle, use { model: "roleplay", description: "..." } instead.
             // "voice" is voice only: no avatar video, the image in a circle.
             models={["roleplay", "premium", "standard", "voice"]}
+            // Set in call-config.ts. The debug menu can change it too.
+            aspectRatio={ASPECT_RATIO}
             theme="dark"
             // UI effects.
             // drift: subtle movement of the video frame.

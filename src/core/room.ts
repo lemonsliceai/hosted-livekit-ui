@@ -17,6 +17,8 @@ export type StartCallOptions = {
   voiceId?: string;
   /** LemonSlice avatar model for this call. */
   model?: "cwm-1-lite" | "cwm-1" | "roleplay" | "none";
+  /** Shape of the avatar video. */
+  aspectRatio?: "2x3" | "9x16";
   /** Edited image to use instead of the server's configured image. */
   agentImageUrl?: string;
   /** Voice pipeline picked in the call setup. Omit for the room's pipeline. */
@@ -41,6 +43,7 @@ export async function createRoom(
     startCallUrl,
     voiceId,
     model,
+    aspectRatio,
     agentImageUrl,
     voicePipeline,
     subtitlesTranslateTo,
@@ -55,6 +58,7 @@ export async function createRoom(
       supports_vp9: supportsVP9(),
       ...(voiceId ? { voice_id: voiceId } : {}),
       ...(model ? { model } : {}),
+      ...(aspectRatio ? { aspect_ratio: aspectRatio } : {}),
       ...(agentImageUrl ? { agent_image_url: agentImageUrl } : {}),
       ...(voicePipeline ? { voice_pipeline: voicePipeline } : {}),
       ...(subtitlesTranslateTo ? { subtitles_translate_to: subtitlesTranslateTo } : {}),

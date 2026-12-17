@@ -12,6 +12,7 @@ import { TranscriptThread } from "./TranscriptThread";
 import { AvatarStage } from "./AvatarStage";
 import { useIdleCountdown } from "./useIdleCountdown";
 import { useTranscript, type TranscriptMessage } from "./useTranscript";
+import { CARD_RATIOS, type LemonSliceAspectRatio } from "./videoModels";
 
 /** Worker → page: busy/idle as an action starts and ends; a done scene clip's new image. */
 const AGENT_EVENTS_TOPIC = "agent/events";
@@ -37,6 +38,8 @@ export type CallPanelProps = {
   portraitImage?: string;
   /** Voice only: no avatar video. The call is live once her voice track arrives. */
   voiceOnly?: boolean;
+  /** Shape of the video. Defaults to 2:3. */
+  aspectRatio?: LemonSliceAspectRatio;
   /**
    * PreCall UI state
    */
@@ -67,6 +70,7 @@ export function CallPanel({
   suggestions = [],
   portraitImage,
   voiceOnly = false,
+  aspectRatio = "2x3",
   preCall,
 }: CallPanelProps) {
   const room = useRoomContext();
@@ -121,6 +125,7 @@ export function CallPanel({
     <>
       <CallLayout
         agentImageUrl={agentImageUrl}
+        ratio={CARD_RATIOS[aspectRatio]}
         narrow={narrow}
         transcriptOpen={transcriptOpen}
         portrait={

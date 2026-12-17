@@ -1,3 +1,4 @@
+import type { LemonSliceAspectRatio } from "@lemonslice/hosted-call";
 import type { AgentOverrides } from "@lemonslice/hosted-call/server";
 
 // Update this file to customize the session (including agent image, dialogue prompt, etc)
@@ -6,6 +7,9 @@ import type { AgentOverrides } from "@lemonslice/hosted-call/server";
 export const AGENT_IMAGE_URL =
   "https://6ammc3n5zzf5ljnz.public.blob.vercel-storage.com/inf2-image-uploads/image-GWtrBABzAKQUQW1END8bNe8ohJwkvQ.png";
 
+
+// Shape of the avatar video: "2x3", or "9x16" to fill more of a phone screen.
+export const ASPECT_RATIO: LemonSliceAspectRatio = "2x3";
 
 // Fish Audio voice id.
 export const VOICE_ID = "0984f8581bbb4e5e980a990abb865874";

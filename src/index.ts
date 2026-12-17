@@ -8,6 +8,7 @@ export { type Suggestion, type SuggestionPill } from "./ui/SuggestionChips";
 export { CallControlsBar, type CallControlsBarProps } from "./ui/CallControlsBar";
 export { AvatarStage, type AvatarStageProps } from "./ui/AvatarStage";
 export {
+  type LemonSliceAspectRatio,
   type LemonSliceVideoModel,
   type LemonSliceVideoModelInput,
   type LemonSliceVideoModelOption,

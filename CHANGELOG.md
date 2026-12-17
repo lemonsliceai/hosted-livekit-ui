@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `aspectRatio` on `<LemonSliceCall>`: `"9x16"` for a taller video that fills more of a phone screen. Defaults to `"2x3"`.
+  Also in the debug menu, as "Video shape". Sent as `agent_overrides.aspect_ratio`.
 - `agentOverrides.voicePipeline`: cascaded (`stt`, `llm`, `tts` models) or realtime (Fish Live 3, or
   Fish Realtime 1 Mini, which is refused on Roleplay).
   Cascaded models: AssemblyAI STT 3.7 Realtime Agent or Deepgram Flux Multilingual; Gemma 4 31B (Inference), or Qwen 3.6 Flash
