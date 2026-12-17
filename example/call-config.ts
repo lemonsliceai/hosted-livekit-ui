@@ -24,29 +24,33 @@ export const CHARACTER_PROMPT =
 // starts on voicePipeline, replyLanguage and subtitlesTranslateTo, and sends whatever it shows.
 export const AGENT_OVERRIDES: AgentOverrides = {
   // Models must be from VOICE_PIPELINE_MODELS (exported from "@lemonslice/hosted-call/server").
-  voicePipeline: {
-    type: "cascaded", // speech to text, then LLM, then text to speech
-    stt: { model: "assemblyai/assemblyai-stt-3-7-realtime-agent" }, // detects the visitor's language
-    // stt: { model: "deepgram/flux-general-multi" }, // also detects the visitor's language
-    llm: { model: "google/gemma-4-31b-it" },
-    // llm: { model: "qwen/qwen3.6-flash" }, // through OpenRouter
-    // llm: { model: "qwen/qwen3.8-flash" }, // through OpenRouter
-    tts: { model: "fishaudio/drama-3" },
-    // tts: { model: "fishaudio/s3-pro" },
-    // tts: { model: "fishaudio/s2.1-pro" },
-  },
+  // Voice settings go next to the voice's model, e.g. tts: { model: "fishaudio/drama-3", speed: 1.1 }.
+  // See "Voice settings" in the README for all of them.
+  // voicePipeline: {
+  //   type: "cascaded", // speech to text, then LLM, then text to speech
+  //   stt: { model: "assemblyai/assemblyai-stt-3-7-realtime-agent" }, // detects the visitor's language
+  //   // stt: { model: "deepgram/flux-general-multi" }, // also detects the visitor's language
+  //   llm: { model: "google/gemma-4-31b-it" },
+  //   // llm: { model: "qwen/qwen3.6-flash" }, // through OpenRouter
+  //   // llm: { model: "qwen/qwen3.8-flash" }, // through OpenRouter
+  //   tts: { model: "fishaudio/drama-3" },
+  //   // tts: { model: "fishaudio/s3-pro" },
+  //   // tts: { model: "fishaudio/s2.1-pro" },
+  // },
   // Or realtime speech to speech:
   // voicePipeline: { type: "realtime", model: "fishaudio/live-3" },
+  voicePipeline: { type: "realtime", model: "fishaudio/realtime-1-mini" }, // not on Roleplay
 
   // "auto": the agent replies in whatever language the visitor speaks. A language tag forces it
-  // to always reply in that language, whatever the visitor says.
+  // to always reply in that language, whatever the visitor says. Live 3 has no auto and needs one of:
+  // "en", "zh", "ja", "es", "pt", "fr", "de", "ko". Without one the call is refused (400).
   replyLanguage: "auto",
   // replyLanguage: "ja",
 
   // Translate the agent's transcript and action captions into this language. Empty leaves them
   // untranslated. Any BCP 47 tag works; these are the ones the Debug picker offers (also for
   // replyLanguage): "ja", "en", "zh-Hans", "zh-Hant", "ko", "es", "pt", "id", "vi", "th", "ru", "my", "fil"
-  subtitlesTranslateTo: "",
+  subtitlesTranslateTo: "en",
   // subtitlesTranslateTo: "ja",
 
   // Roleplay only. Customize backend prompts. Empty keeps the backend's defaults.

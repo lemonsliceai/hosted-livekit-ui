@@ -19,7 +19,7 @@ import { cropForModel, cropsForModels, fetchCrops, type CropResult } from "./ava
 import { PrepDotMatrix } from "./PrepDotMatrix";
 import { PreparingNotice } from "./PreparingNotice";
 import { fetchSuggestedVoice } from "./voiceMatch";
-import { DEFAULT_VOICE_PIPELINE, type VoicePipeline } from "../core/voicePipelines";
+import { DEFAULT_VOICE_PIPELINE, isLive3, type VoicePipeline } from "../core/voicePipelines";
 import { VoicePipelineDebug } from "./VoicePipelineSetup";
 
 const NARROW_BELOW = 880;
@@ -131,7 +131,9 @@ export function LemonSliceCall({
   // Debug menu: "off", or the BCP 47 tag her transcript is translated into.
   const [subtitleLanguage, setSubtitleLanguage] = useState(voicePipelinePickerStart?.subtitlesTranslateTo || "off");
   // Debug menu: "auto", or the BCP 47 tag she always replies in.
-  const [replyLanguage, setReplyLanguage] = useState(voicePipelinePickerStart?.replyLanguage || "auto");
+  const [replyLanguage, setReplyLanguage] = useState(
+    voicePipelinePickerStart?.replyLanguage || (isLive3(voicePipeline) ? "en" : "auto"),
+  );
   const [prepareAttempt, setPrepareAttempt] = useState(0);
   const [prepareError, setPrepareError] = useState<string | null>(null);
   const modelOptions = resolveVideoModels(models);

@@ -1,10 +1,20 @@
 // Avoid editing
 
 import { httpsImageUrl } from "./https-image-url";
-import { parseLanguageTag, parseVoicePipeline, voicePipelineProblem, type VoicePipeline } from "../core/voicePipelines";
+import {
+  isLive3,
+  isLive3Language,
+  LIVE_3_LANGUAGES,
+  parseLanguageTag,
+  parseVoicePipeline,
+  REALTIME_1_MINI,
+  voicePipelineProblem,
+  type VoicePipeline,
+} from "../core/voicePipelines";
 
 export {
   DEFAULT_VOICE_PIPELINE,
+  LIVE_3_LANGUAGES,
   SUBTITLE_LANGUAGES,
   VOICE_PIPELINE_MODELS,
   type VoicePipeline,
@@ -46,8 +56,9 @@ export type AgentOverrides = {
   voicePipeline?: VoicePipeline;
   /**
    * The language the agent always replies in, a BCP 47 tag such as "ja" or "zh-Hans", whatever the
-   * visitor speaks. "auto" or omitted: the agent replies in the visitor's language. A pick in the
-   * debug menu (`allowVoicePipelinePick`) wins.
+   * visitor speaks. "auto" or omitted: the agent replies in the visitor's language. Live 3 has no
+   * auto: it needs one of `LIVE_3_LANGUAGES`. A pick in the debug menu (`allowVoicePipelinePick`)
+   * wins.
    */
   replyLanguage?: string;
   /**
@@ -267,6 +278,23 @@ export function createRoomHandler({
     );
     if (replyLanguage && "error" in replyLanguage) {
       return Response.json({ error: replyLanguage.error }, { status: 400 });
+    }
+    if (isLive3(pipeline?.pipeline) && !isLive3Language(replyLanguage?.tag)) {
+      const got = replyLanguage?.tag ? `"${replyLanguage.tag}" is not supported` : "must be set";
+      return Response.json(
+        { error: `agentOverrides.replyLanguage ${got} with Live 3. Choose one of: ${LIVE_3_LANGUAGES.join(", ")}` },
+        { status: 400 },
+      );
+    }
+    if (
+      pipeline?.pipeline.type === "realtime" &&
+      pipeline.pipeline.model === REALTIME_1_MINI &&
+      (requestedModel === "roleplay" || requestedModel === "cwm-2")
+    ) {
+      return Response.json(
+        { error: `${REALTIME_1_MINI} does not support Roleplay. Use Live 3 or a cascaded pipeline` },
+        { status: 400 },
+      );
     }
     // LemonSlice forwards only plain values in agent_overrides to the agent: the pipeline goes as
     // JSON, the languages as tags.

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import {
   defaultPipeline,
+  isLive3,
+  isLive3Language,
   SUBTITLE_LANGUAGES,
   VOICE_PIPELINE_MODELS,
   VOICE_PIPELINE_TYPES,
@@ -26,6 +28,9 @@ const REPLY_LANGUAGE_OPTIONS: SelectOption<string>[] = [
   ...LANGUAGE_OPTIONS,
 ];
 
+// Live 3 has no auto, and speaks only some of them.
+const LIVE_3_LANGUAGE_OPTIONS = LANGUAGE_OPTIONS.filter(({ value }) => isLive3Language(value));
+
 const typeLabel = (type: VoicePipelineType) => VOICE_PIPELINE_TYPES.find((entry) => entry.type === type)?.label ?? type;
 
 /** Debug menu floating in the corner of the call: which voice pipeline the call runs on. */
@@ -48,6 +53,10 @@ export function VoicePipelineDebug({
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  const change = (next: VoicePipeline) => {
+    onChange(next);
+    if (isLive3(next) && !isLive3Language(replyLanguage)) onReplyLanguageChange("en");
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -84,7 +93,7 @@ export function VoicePipelineDebug({
             value={pipeline.type}
             options={TYPE_OPTIONS}
             onChange={(type) => {
-              if (type !== pipeline.type) onChange(defaultPipeline(type));
+              if (type !== pipeline.type) change(defaultPipeline(type));
             }}
           />
           {pipeline.type === "realtime" ? (
@@ -92,7 +101,7 @@ export function VoicePipelineDebug({
               label="Speech to speech"
               value={pipeline.model}
               options={options(VOICE_PIPELINE_MODELS.realtime)}
-              onChange={(model) => onChange({ ...pipeline, model })}
+              onChange={(model) => change({ type: "realtime", model })}
             />
           ) : (
             <>
@@ -112,14 +121,14 @@ export function VoicePipelineDebug({
                 label="TTS"
                 value={pipeline.tts.model}
                 options={options(VOICE_PIPELINE_MODELS.tts)}
-                onChange={(model) => onChange({ ...pipeline, tts: { model } })}
+                onChange={(model) => onChange({ ...pipeline, tts: { ...pipeline.tts, model } })}
               />
             </>
           )}
           <Select
             label="Reply language"
             value={replyLanguage}
-            options={REPLY_LANGUAGE_OPTIONS}
+            options={isLive3(pipeline) ? LIVE_3_LANGUAGE_OPTIONS : REPLY_LANGUAGE_OPTIONS}
             onChange={onReplyLanguageChange}
           />
           <Select

@@ -157,6 +157,14 @@ If the application has no authentication and the desired page is intentionally p
 
 Pass the avatar's voice to `<LemonSliceCall>` as `voiceId`, the same value as the room's `voiceId`. **Suggested** is that voice, and it is sent when the call starts. Without the prop, **Suggested** is the room's `voiceId` or, without one, a voice LemonSlice picks to fit the avatar image (the same image always gets the same voice). When it is a listed voice, the call setup shows its name on **Suggested**. If the visitor picks a voice other than **Suggested**, `createRoomHandler` uses that Fish Audio voice instead.
 
+### Agent errors
+
+Errors after the call has started, and bad settings sent straight to the LemonSlice API, arrive in the LiveKit room: JSON `{ "type": "error", "code", "message" }` on the data topic `agent/events`. `<LemonSliceCall>` does not show or log them. If the application uses its own LiveKit client instead, listen for that topic and log `code` and `message`. See "Errors from the agent" in the package's README.
+
+Fish Live 3 (`voicePipeline: { type: "realtime", model: "fishaudio/live-3" }`) needs `replyLanguage` set to `en`, `zh`, `ja`, `es`, `pt`, `fr`, `de` or `ko`. It has no `"auto"`. Fish Realtime 1 Mini (`"fishaudio/realtime-1-mini"`) takes `"auto"`, but does not work with the Roleplay video model.
+
+Voice settings such as `speed` and `volume` go next to the voice's model: `tts: { model: "fishaudio/drama-3", speed: 1.1 }`. See "Voice settings" in the README for every model's list. The agent refuses unknown or bad ones with an `invalid_config` error.
+
 ## 4. Configure the avatar
 
 Use these initial values unless the existing application already provides equivalent configuration:

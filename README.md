@@ -196,15 +196,17 @@ const handler = createRoomHandler({
         llm: { model: "google/gemma-4-31b-it" },
         // llm: { model: "qwen/qwen3.6-flash" }, // through OpenRouter
         // llm: { model: "qwen/qwen3.8-flash" }, // through OpenRouter
-        tts: { model: "fishaudio/drama-3" },
+        tts: { model: "fishaudio/drama-3" }, // also speed, volume and more: see "Voice settings"
         // tts: { model: "fishaudio/s3-pro" },
         // tts: { model: "fishaudio/s2.1-pro" },
       },
       // Or realtime speech to speech:
-      // voicePipeline: { type: "realtime", model: "fishaudio/live-3" },
+      // voicePipeline: { type: "realtime", model: "fishaudio/live-3" }, // needs a replyLanguage
+      // voicePipeline: { type: "realtime", model: "fishaudio/realtime-1-mini" }, // not on Roleplay
 
       // "auto" (default): the agent replies in the visitor's language. A language tag such as
-      // "ja": the agent always replies in it.
+      // "ja": the agent always replies in it. Live 3 has no auto and needs one of:
+      // "en", "zh", "ja", "es", "pt", "fr", "de", "ko". Without one the call is refused (400).
       replyLanguage: "auto",
 
       // Translate the agent's transcript lines into this language. Omit to leave them as is.
@@ -244,8 +246,8 @@ room: async (request) => {
 | `agentImageUrl` | Public `https://` image of the avatar. |
 | `webhookUrl` | Optional. Overrides the handler's `webhookUrl` for this visitor. |
 | `agentOverrides` | Optional. Settings for the agent; every field is forwarded to it, its name turned from camelCase to snake_case, so a new agent setting needs no update here. The voice fields below work on every account; they are checked first, and a bad one is refused with a 400. Early access, Roleplay only (ask us for the guide): `actionDetectorPrompt`, `directorPrompt`, and `actionDescriptionSuffix`, each up to 40,000 characters; an empty string keeps the backend's default. |
-| `agentOverrides.voicePipeline` | Optional. `{ type: "cascaded", stt: { model }, llm: { model }, tts: { model } }` or `{ type: "realtime", model: "fishaudio/live-3" }`, each model one of `VOICE_PIPELINE_MODELS` (exported from `/server`). Cascaded models are LiveKit Inference models (TTS `fishaudio/drama-3`, the default, or `fishaudio/s2.1-pro`), except LLMs `qwen/qwen3.6-flash` and `qwen/qwen3.8-flash`, which the agent calls through OpenRouter on its `OPENROUTER_API_KEY`. STT `assemblyai/assemblyai-stt-3-7-realtime-agent` or `deepgram/flux-general-multi`. Omit for the default: STT `assemblyai/assemblyai-stt-3-7-realtime-agent`, LLM `google/gemma-4-31b-it`, TTS `fishaudio/drama-3`. The agent's language follows the visitor's. Sent to the agent as `agent_overrides.voice_pipeline`, a JSON string. |
-| `agentOverrides.replyLanguage` | Optional. The language the agent always replies in, a BCP 47 tag such as `ja` or `zh-Hans`, whatever language the visitor speaks. `"auto"` or omitted: the agent replies in the visitor's language. Separate from `subtitlesTranslateTo`. With `allowVoicePipelinePick`, the debug menu's pick wins. |
+| `agentOverrides.voicePipeline` | Optional. `{ type: "cascaded", stt: { model }, llm: { model }, tts: { model } }` or `{ type: "realtime", model }`, each model one of `VOICE_PIPELINE_MODELS` (exported from `/server`). Cascaded models are LiveKit Inference models (TTS `fishaudio/drama-3`, the default, or `fishaudio/s2.1-pro`), except LLMs `qwen/qwen3.6-flash` and `qwen/qwen3.8-flash`, which the agent calls through OpenRouter on its `OPENROUTER_API_KEY`. STT `assemblyai/assemblyai-stt-3-7-realtime-agent` or `deepgram/flux-general-multi`. Omit for the default: STT `assemblyai/assemblyai-stt-3-7-realtime-agent`, LLM `google/gemma-4-31b-it`, TTS `fishaudio/drama-3`. The agent's language follows the visitor's. Sent to the agent as `agent_overrides.voice_pipeline`, a JSON string. Realtime models: `fishaudio/live-3` (Fish listens and speaks, the agent's LLM writes the replies) and `fishaudio/realtime-1-mini` (one model listens, thinks and speaks; not on Roleplay, where the call is refused with a 400; Fish has evaluated it on English only, and an unknown `voiceId` gets Fish's default voice with no error). Speed, volume and more: see "Voice settings". |
+| `agentOverrides.replyLanguage` | Optional. The language the agent always replies in, a BCP 47 tag such as `ja` or `zh-Hans`, whatever language the visitor speaks. `"auto"` or omitted: the agent replies in the visitor's language. Live 3 has no auto: with it, set one of `en`, `zh`, `ja`, `es`, `pt`, `fr`, `de` or `ko` (or a variant such as `zh-Hans`), or the call is refused with a 400. Separate from `subtitlesTranslateTo`. With `allowVoicePipelinePick`, the debug menu's pick wins. |
 | `agentOverrides.subtitlesTranslateTo` | Optional. A language such as `"ja"`: the agent's lines in the transcript (and the caption on the video) are translated into that BCP 47 language (`ja`, `en`, `zh-Hans`, `zh-Hant`, `ko`, …). Each sentence shows as soon as it is translated, ahead of the agent's voice rather than in time with it. The visitor's lines stay as they said them. Sent as `agent_overrides.subtitles_translate_to`. Omit for none. |
 
 Pass the avatar's voice to `<LemonSliceCall>` as `voiceId`, the same value as `voiceId` here.
@@ -263,6 +265,56 @@ start the menu on the room's values with
 `voicePipelinePickerStart={{ voicePipeline, replyLanguage, subtitlesTranslateTo }}`; otherwise it starts
 on the default pipeline with translation off, and sends that. Without `allowVoicePipelinePick`, a pipeline sent from the
 browser is ignored, and one that is not a listed combination is refused with a 400.
+
+### Voice settings
+
+Optional settings go next to the voice's model in `agentOverrides.voicePipeline`:
+
+```ts
+voicePipeline: {
+  type: "cascaded",
+  stt: { model: "assemblyai/assemblyai-stt-3-7-realtime-agent" },
+  llm: { model: "google/gemma-4-31b-it" },
+  tts: { model: "fishaudio/drama-3", speed: 1.1, volume: -3 },
+},
+// or
+voicePipeline: { type: "realtime", model: "fishaudio/live-3", own_speech: "quiet" },
+```
+
+The agent checks them. A setting the model does not have, or a bad value, ends the call with an
+`invalid_config` error that names it (see "Errors from the agent").
+
+| Cascaded: `tts` | Values | Default | What it does |
+| --- | --- | --- | --- |
+| `speed` | 0.5 to 2 | 1 | How fast the agent talks |
+| `volume` | -20 to 20 | 0 | Louder or quieter, in decibels |
+| `temperature` | 0 to 1 | 0.7 | Higher is more varied, lower is steadier |
+| `top_p` | 0.1 to 1 | 0.7 | Like `temperature` |
+| `latency` | `low`, `balanced`, `normal` | `balanced` | `normal` starts each reply about 0.3 seconds later |
+| `normalize_loudness` | true, false | true | Evens out loudness. S2.1 Pro only |
+| `normalize` | true, false | true | Reads out numbers, dates and abbreviations |
+| `chunk_length` | 100 to 300 | 100 | Characters Fish collects before it speaks |
+| `min_chunk_length` | 0 to 100 | 50 | Fewest characters in a piece |
+| `max_new_tokens` | 256 to 4096 | 1024 | Longest audio per piece. Too low cuts sentences short |
+| `condition_on_previous_chunks` | true, false | true | Keeps the voice consistent between pieces |
+| `early_stop_threshold` | 0 to 1 | 1 | When Fish stops generating a piece early |
+
+| Realtime: `fishaudio/live-3` | Values | Default | What it does |
+| --- | --- | --- | --- |
+| `own_speech` | `natural`, `quiet` | `natural` | `quiet` turns off the agent's own "mm"s and breaths between replies |
+| `backchannel_strength` | 1 to 10 | Fish's | How readily the agent makes listening sounds |
+| `answer_asides` | true, false | false | Also answers speech Fish judges was not meant for the agent |
+| `eager_turns` | true, false | true | Starts the reply as soon as the visitor pauses |
+| `noise_cancellation` | true, false | true | Cleans the visitor's audio |
+| `text_rules` | true, false | true | Adds Fish's rules for writing spoken text to the prompt |
+
+| Realtime: `fishaudio/realtime-1-mini` | Values | Default | What it does |
+| --- | --- | --- | --- |
+| `eagerness` | `low`, `medium`, `high`, `auto` | `auto` | `low` waits longer before answering. The others do the same thing |
+| `backchannel_strength` | 0 to 10 | 0 (off) | Listening sounds while the visitor talks |
+| `thinking` | true, false | true | Thinks before it answers. Fish advises leaving it on |
+
+The realtime models have no speed, volume or temperature.
 
 ### Webhook events
 
@@ -310,6 +362,45 @@ end the call right away — useful for cutting a visitor off at your own credit 
 | --- | --- | --- |
 | `session.usage` | 10s | Failed messages will be skipped |
 | `session.ended` | 20s | Will arrive at least once |
+
+### Errors from the agent
+
+When something goes wrong on a call, the agent sends the reason to everyone in the LiveKit room, as
+JSON on the data topic `agent/events`:
+
+```json
+{
+  "type": "error",
+  "code": "invalid_config",
+  "message": "agent_overrides.reply_language is 'auto', which Live 3 does not support. Choose one of: en, zh, ja, es, pt, fr, de, ko"
+}
+```
+
+| `code` | What happened | The call |
+| --- | --- | --- |
+| `invalid_config` | A setting is missing or not supported, such as Live 3 without a supported `reply_language`, or Realtime 1 Mini on Roleplay. Fix it and start a new call | Ends |
+| `avatar_failed` | The avatar could not start, such as a wrong API key | Ends |
+| `reply_failed` | The agent could not say a reply or the greeting, such as a `voice_id` that does not exist | Goes on |
+| `call_failed` | Speech to text, the LLM or the voice failed, and so did any fallback | Ends |
+
+When the call ends, the room closes about a second after the error. `message` is written for
+developers: log it, and show visitors your own text. `<LemonSliceCall>` does not show or log
+these errors.
+
+**If you build your own client, listen for this topic.** Without it, these calls only go silent or
+disconnect, with no reason given:
+
+```ts
+import { RoomEvent } from "livekit-client";
+
+room.on(RoomEvent.DataReceived, (payload, _participant, _kind, topic) => {
+  if (topic !== "agent/events") return;
+  const event = JSON.parse(new TextDecoder().decode(payload));
+  if (event.type === "error") console.error("[lemonslice]", event.code, event.message);
+});
+```
+
+The topic carries other messages too, so check `type`.
 
 ## 5. Import the styles
 
