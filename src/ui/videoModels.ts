@@ -17,6 +17,7 @@ type VideoModelDefaults = {
 export const VIDEO_MODELS = {
   standard: { id: "cwm-1-lite", label: "FaceTime Lite", crop: "portrait", transcriptOpen: false, suggestions: false },
   premium: { id: "cwm-1", label: "FaceTime", crop: "portrait", transcriptOpen: false, suggestions: false },
+  /* bust-tight is the other option for roleplay. Better teeth but can be cropped to tightly at times. */
   roleplay: { id: "roleplay", label: "Roleplay", crop: "companion-waist-up", transcriptOpen: true, suggestions: true },
 } as const satisfies Record<LemonSliceVideoModel, VideoModelDefaults>;
 
