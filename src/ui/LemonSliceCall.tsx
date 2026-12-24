@@ -73,8 +73,8 @@ export type LemonSliceCallProps = {
   onEnded?: () => void;
   /**
    * Crops prepare in the background through `/api/lemonslice/avatar-variant`. A base model uses
-   * the portrait crop and roleplay uses the bust-tight crop. Every offered model's crop is looked up,
-   * and only the selected one is generated. The preparing screen shows after
+   * the portrait crop and roleplay uses the companion-waist-up crop. Every offered model's crop is
+   * looked up, and only the selected one is generated. The preparing screen shows after
    * Start, and only when that crop is not ready yet. Set false to skip crop prep.
    */
   avatarVariants?: boolean;

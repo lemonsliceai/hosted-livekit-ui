@@ -6,7 +6,7 @@ type VideoModelDefaults = {
   /** Model id sent to the room. */
   id: string;
   label: string;
-  crop: "portrait" | "bust-tight";
+  crop: "portrait" | "companion-waist-up";
   /** Chat panel open when the call starts. */
   transcriptOpen: boolean;
   /** Suggestion pills shown on the video. */
@@ -17,7 +17,7 @@ type VideoModelDefaults = {
 export const VIDEO_MODELS = {
   standard: { id: "cwm-1-lite", label: "FaceTime Lite", crop: "portrait", transcriptOpen: false, suggestions: false },
   premium: { id: "cwm-1", label: "FaceTime", crop: "portrait", transcriptOpen: false, suggestions: false },
-  roleplay: { id: "roleplay", label: "Roleplay", crop: "bust-tight", transcriptOpen: true, suggestions: true },
+  roleplay: { id: "roleplay", label: "Roleplay", crop: "companion-waist-up", transcriptOpen: true, suggestions: true },
 } as const satisfies Record<LemonSliceVideoModel, VideoModelDefaults>;
 
 /** One entry in the video model dropdown. */
