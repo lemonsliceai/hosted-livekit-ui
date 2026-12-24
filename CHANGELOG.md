@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Roleplay calls use the `bust-tight` crop: top of the head to the lower chest, closer than the
+- Roleplay calls use the `companion-waist-up` crop: top of the head to the waist, wider than the
   `bust` crop used before. Each image is prepared once more, the first time it is used.
 - `agentOverrides` forwards every field, not only the ones this package names, so a new backend
   override needs no release here. The name goes from camelCase to snake_case, a string, number or
