@@ -21,6 +21,8 @@
   or `"auto"` (default) to reply in the visitor's language. Separate from `subtitlesTranslateTo`. Sent as
   `agent_overrides.reply_language`. Live 3 has no `"auto"`: without a supported language the call is
   refused with a 400.
+- `agentOverrides.metaprompt`, `fillers` and `greetingPrompt`: turn off our meta prompt or the agent's
+  "um"s, and set how it opens the call.
 - The agent sends errors to the room on the data topic `agent/events`. See "Errors from the agent" in the README.
 - The example now uses the cascaded pipeline, so Roleplay works; with Realtime 1 Mini it was refused.
 - Removed `agentOverrides.ttsModel`: `agentOverrides.voicePipeline.tts` picks the voice engine. The visitor's
